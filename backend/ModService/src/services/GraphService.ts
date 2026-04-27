@@ -1,0 +1,88 @@
+import 'reflect-metadata';
+import { CharacterService } from './CharacterService';
+import { Character } from '../dtos/Character';
+import { EffectDto, EffectType } from '../dtos/Effect';
+import { Graphs } from '../graphs/graphs';
+import { GraphStore } from '../GraphStore';
+import { Service } from 'typedi';
+
+@Service()
+export class GraphService
+{
+
+    _characterService: CharacterService
+    _graphStore: GraphStore
+
+    
+    constructor(graphStore: GraphStore)
+    {
+        this._graphStore = graphStore
+        this._characterService = new CharacterService()
+    }
+
+    private async prepareGraphData(authToken: string, charId: number): Promise<[Map<string, number>, EffectDto[]]> {
+        // Готовим статы
+        const character = await this._characterService.getCharacter(authToken, charId) as Character
+
+        const stats = new Map<string, number>();
+
+        stats.set("attribute.agility.value", character.agility);
+        stats.set("attribute.smarts.value", character.smarts);
+        stats.set("attribute.spirit.value", character.spirit);
+        stats.set("attribute.strength.value", character.strenght);
+        stats.set("attribute.vigor.value", character.vigor);
+
+        stats.set("attribute.pace", character.pace);
+        stats.set("attribute.run", character.run);
+        stats.set("attribute.parry", character.parry);
+        stats.set("attribute.toughness", character.toughness);
+        stats.set("attribute.armor", character.armor);
+        stats.set("attribute.hp", character.hp);
+        stats.set("attribute.maxFatigue", character.maxFatigue);
+
+        character.skills.forEach((skill) => {
+            stats.set(`skill.${skill.skill.name}.value`, skill.level);
+            stats.set(`skill.${skill.skill.name}.bonus`, 0);
+        });
+
+        const modifiers = await this._characterService.getCharEffects(authToken, charId, EffectType.Universal) as EffectDto[]
+
+        return [stats, modifiers]
+    }
+
+    async createGraph(authToken: string, charId: number) {
+        const [stats, modifiers] = await this.prepareGraphData(authToken, charId)
+
+        const graph = new Graphs()
+        graph.initlGraph(stats, modifiers)
+
+        this._graphStore.save(charId, graph)
+    }
+
+    async calculateGraph(authToken: string, charId: number, changer: string | number) {
+        let graph = this._graphStore.get(charId)
+
+        if (graph === null) {
+            this.createGraph(authToken, charId)
+            graph = this._graphStore.get(charId)
+        }
+
+        if (!graph) {
+            throw new Error(`Graph for character ${charId} not found and not created`);
+        }
+
+        const targetNode = graph.nodes.find((node) => node.getId() === changer);
+
+        if (!targetNode) {
+            throw new Error(`Node with id ${changer} not found!`);
+        }
+
+        const result = graph.recalculateStats(targetNode);
+
+        if (result) {
+            return Array.from(graph.statsMap, ([key, stat]) => [key, stat.value])
+        } else {
+            return Array.from(graph.statsMap, ([key, stat]) => [key, stat.baseValue])
+        }
+    }
+}
