@@ -1,8 +1,15 @@
 <script setup>
-  import { reactive } from 'vue';
+  import { reactive, onMounted } from 'vue';
   import useFormReset from '@/composables/useFormReset'
 
-  const emit = defineEmits(['cancel', 'create']);
+  const props = defineProps({
+    initialData: {
+      type: Object,
+      default: () => null
+    }
+  });
+
+  const emit = defineEmits(['cancel', 'submit']);
 
   const { resetFields } = useFormReset();
 
@@ -12,18 +19,32 @@
     attribute: ''
   })
 
+  onMounted(() => {
+    console.log(props.initialData)
+    if (props.initialData) {
+      formData.name = props.initialData.name;
+      formData.description = props.initialData.description;
+      formData.attribute = props.initialData.attribute;
+    }
+  });
+
   const submitForm = () => {
     if (!formData.name || !formData.attribute) return;
-    emit('create', formData);
-    resetFields(formData)
-    console.log(formData);
+    
+    const payload = props.initialData 
+      ? { ...formData, id: props.initialData.id } 
+      : { ...formData };
+
+    emit('submit', payload);
+    
+    if (!props.initialData) resetFields(formData);
   };
 </script>
 
 <template>
   <div class="skill-form-card">
     <div class="card-header">
-      <h2>Новый навык</h2>
+      <h2>{{ initialData ? 'Редактирование навыка' : 'Новый навык' }}</h2>
     </div>
     
     <form @submit.prevent="submitForm" class="form-body">
@@ -61,7 +82,7 @@
 
       <div class="form-actions">
         <button type="button" class="btn-cancel" @click="$emit('cancel')">Отмена</button>
-        <button type="submit" class="btn-create">Создать</button>
+        <button type="submit" class="btn-create">{{ initialData ? 'Сохранить изменения' : 'Создать навык' }}</button>
       </div>
     </form>
   </div>

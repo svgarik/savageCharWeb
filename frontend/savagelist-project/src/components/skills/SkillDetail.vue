@@ -1,9 +1,10 @@
 <script setup>
     defineProps({
+      id: Number,
       title: String,
       description: String
     });
-    defineEmits(['hide']);
+    defineEmits(['hide', 'edit', 'delete']);
 </script>
     
 <template>
@@ -16,6 +17,10 @@
             <p class="description">
               {{ description }}
             </p>
+            <div class="detail-actions">
+              <button class="btn-edit" @click="$emit('edit')">Редактировать</button>
+              <button class="btn-delete" @click="$emit('delete')">Удалить</button>
+            </div>
         </div>
 
             <button class="hide-btn" @click="$emit('hide')">Скрыть</button>
@@ -23,6 +28,23 @@
 </template>
     
 <style scoped>
+  .detail-actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+  }
+  .btn-edit, .btn-delete {
+      flex: 1;
+      padding: 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      border: 1px solid #dccc94;
+      background: transparent;
+  }
+  .btn-delete:hover { border-color: #e57373; color: #e57373; }
+  .btn-edit:hover { background: #fdfaf0; }
+  
   .skill-detail-card {
     background: white;
     border-radius: 6px; 

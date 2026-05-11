@@ -1,10 +1,10 @@
 <script setup>
-  import { onMounted, ref } from 'vue';
+  import { onMounted, ref, computed } from 'vue';
   import { storeToRefs } from 'pinia';
   import BaseLayout from '@/layouts/BaseLayout.vue';
-  import SkillItem from '@/components/SkillItem.vue';
-  import SkillDetail from '@/components/SkillDetail.vue';
-  import CreateSkillForm from '@/components/CreateSkillForm.vue';
+  import SkillItem from '@/components/skills/SkillItem.vue';
+  import SkillDetail from '@/components/skills/SkillDetail.vue';
+  import SkillForm from '@/components/skills/SkillForm.vue';
   import useSkillsStore from '@/stores/skills';
   import useUserStore from '@/stores/user';
 
@@ -15,26 +15,78 @@
 
   const selectedSkill = ref(null);
   const isCreating = ref(false);
+  const isEditing = ref(false);
 
   const selectSkill = (skill) => {
     skill['description'] = "Описание из БД"
     selectedSkill.value = skill;
     isCreating.value = false;
+    isEditing.value = false;
+    console.log(skill)
   };
 
   const startCreating = () => {
     selectedSkill.value = null;
     isCreating.value = true;
+    isEditing.value = false;
   };
 
-  const cancelCreating = () => {
+  const cancelSubmit = () => {
     isCreating.value = false;
+    isEditing.value = false;
   };
 
-  async function handleCreateSkill(newSkill) {
-    await skillsStore.createSkill(newSkill, token.value)
-    isCreating.value = false;
+  const startEditing = () => {
+    isEditing.value = true;
   };
+
+  async function handleSubmit(data) {
+    if (isEditing.value) {
+      selectedSkill.value = await skillsStore.updateSkill(data, token.value);
+    } else {
+      selectedSkill.value = await skillsStore.createSkill(data, token.value);
+    }
+    isCreating.value = false;
+    isEditing.value = false;
+  };
+
+  const handleDelete = async (id) => {
+    if (confirm('Удалить этот навык?')) {
+        await skillsStore.deleteSkill(id, token.value);
+        selectedSkill.value = null;
+    }
+  }
+
+  const attributeLabels = {
+      agility: 'Ловкость (Agility)',
+      smarts: 'Смекалка (Smarts)',
+      spirit: 'Характер (Spirit)',
+      strenght: 'Сила (Strength)',
+      vigor: 'Выносливость (Vigor)'
+  };
+
+  const searchQuery = ref('');
+
+  const groupedSkills = computed(() => {
+    const groups = {};
+    const query = searchQuery.value.toLowerCase().trim();
+
+    const filtered = skillsStore.skills.filter(skill => {
+      const name = skill?.name || ''; 
+  
+      return name.toLowerCase().includes(query);
+    });
+    
+    filtered.forEach(skill => {
+      const attr = skill.attribute || 'other';
+      if (!groups[attr]) {
+        groups[attr] = [];
+      }
+      groups[attr].push(skill);
+    });
+
+    return groups
+  });
 
   onMounted(async () => {
     await skillsStore.getSkills(token.value);
@@ -46,18 +98,38 @@
     <div class="skills-page">
       <div :class="['skills-layout', { 'is-split': selectedSkill || isCreating }]">
         
+        <!-- ЛЕВАЯ КОЛОНКА: Список и поиск -->
         <div class="skills-list-container">
           <div class="list-header">
             <h1>Навыки</h1>
+            
+            <div class="search-wrapper">
+              <input 
+                v-model="searchQuery" 
+                type="text" 
+                placeholder="Поиск по названию..." 
+                class="search-input"
+              />
+              <span v-if="searchQuery" class="clear-search" @click="searchQuery = ''">×</span>
+            </div>
           </div>
-          
+
+          <!-- Список групп -->
           <div class="list-items">
-            <SkillItem 
-              v-for="skill in skillsStore.skills" 
-              :key="skill.id"
-              :name="skill.name"
-              @select="selectSkill(skill)"
-            />
+            <div v-for="(skills, attrKey) in groupedSkills" :key="attrKey" class="attribute-group">
+              <h3 class="attribute-title">{{ attributeLabels[attrKey] || 'Прочее' }}</h3>
+              <SkillItem 
+                v-for="skill in skills" 
+                :key="skill.id" 
+                :name="skill.name"
+                :class="{ 'is-selected': selectedSkill?.id === skill.id }"
+                @select="selectSkill(skill)"
+              />
+            </div>
+            
+            <div v-if="Object.keys(groupedSkills).length === 0" class="no-results">
+              Ничего не найдено
+            </div>
           </div>
 
           <button class="add-skill-btn" @click="startCreating">
@@ -66,22 +138,25 @@
           </button>
         </div>
 
+        <!-- ПРАВАЯ КОЛОНКА: Форма или Детали -->
         <div class="skills-detail-container">
-          
+          <SkillForm 
+            v-if="isCreating || isEditing"
+            :initialData="isEditing ? selectedSkill : null"
+            @cancel="cancelSubmit"
+            @submit="handleSubmit"
+          />
+
           <SkillDetail 
-            v-if="selectedSkill" 
+            v-else-if="selectedSkill" 
             :title="selectedSkill.name"
             :description="selectedSkill.description" 
             @hide="selectedSkill = null"
+            @edit="startEditing"
+            @delete="handleDelete(selectedSkill.id)"
           />
-
-          <CreateSkillForm 
-            v-else-if="isCreating"
-            @cancel="cancelCreating"
-            @create="handleCreateSkill"
-          />
-          
         </div>
+
       </div>
     </div>
   </BaseLayout>
@@ -134,5 +209,45 @@
     .add-skill-btn:hover {
         background: rgba(212, 193, 131, 0.05);
         border-style: solid;
+    }
+
+    .search-wrapper {
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 35px 10px 12px;
+      border: 1px solid #dccc94;
+      border-radius: 4px;
+      background-color: #fffdf5; /* Легкий оттенок пергамента */
+      font-family: inherit;
+      font-size: 0.9rem;
+      box-sizing: border-box;
+      outline: none;
+      transition: box-shadow 0.2s;
+    }
+
+    .search-input:focus {
+      box-shadow: 0 0 5px rgba(220, 204, 148, 0.5);
+    }
+
+    .clear-search {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      color: #8a7a4a;
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+
+    .no-results {
+      text-align: center;
+      color: #999;
+      font-style: italic;
+      margin-top: 20px;
     }
 </style>

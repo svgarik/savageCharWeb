@@ -5,8 +5,9 @@
     const navItems = [
         { label: 'Персонажи', to: { name: 'characters' }, disabled: false },
         { label: 'Навыки', to: { name: 'skills' }, disabled: false },
-        { label: 'Черты', to: { name: 'edges' }, disabled: true },
+        { label: 'Черты', to: { name: 'edges' }, disabled: false },
         { label: 'Предметы', to: { name: 'items' }, disabled: true },
+        { label: 'Эффекты', to: { name: 'effects' }, disabled: false },
     ];
 
     // Список пользовательских действий

@@ -2,8 +2,8 @@
     import { ref, watch } from 'vue';
     import { useRouter } from 'vue-router';
     import useUserStore from '@/stores/user'
-    import LoginCard from '@/components/LoginCard.vue';
-    import RegisterCard from '@/components/RegisterCard.vue';
+    import LoginCard from '@/components/users/LoginCard.vue';
+    import RegisterCard from '@/components/users/RegisterCard.vue';
     
     const router = useRouter();
     const currentForm = ref('login');

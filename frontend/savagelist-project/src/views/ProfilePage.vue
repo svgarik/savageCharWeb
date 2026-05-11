@@ -4,9 +4,9 @@
     import useUserStore from '@/stores/user'
     import useSkillsStore from '@/stores/skills';
     import BaseLayout from '@/layouts/BaseLayout.vue';
-    import UserCard from '@/components/UserCard.vue';
-    import UserStats from '@/components/UserStats.vue';
-    import EditProfileModal from '@/components/EditProfileModal.vue';
+    import UserCard from '@/components/users/UserCard.vue';
+    import UserStats from '@/components/users/UserStats.vue';
+    import EditProfileModal from '@/components/users/EditProfileModal.vue';
 
 
     const skillsStore = useSkillsStore();

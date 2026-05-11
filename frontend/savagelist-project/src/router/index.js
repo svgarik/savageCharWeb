@@ -9,9 +9,18 @@ const router = createRouter({
       component: () => import('../views/CharacterPage.vue')
     },
     {
+      path: '/effects',
+      name: 'effects',
+      component: () => import('../views/EffectsPage.vue')
+    },    {
       path: '/skills',
       name: 'skills',
       component: () => import('../views/SkillsPage.vue')
+    },
+    {
+      path: '/edges',
+      name: 'edges',
+      component: () => import('../views/EdgesPage.vue')
     },
     {
       path: '/profile',
@@ -22,7 +31,7 @@ const router = createRouter({
       path: '/auth',
       name: 'auth',
       component: () => import('../views/AuthView.vue')
-    },
+    }
   ]
 })
 

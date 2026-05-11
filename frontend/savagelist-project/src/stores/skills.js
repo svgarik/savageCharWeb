@@ -19,10 +19,10 @@ const useSkillsStore = defineStore('skills', {
 
       const now = Date.now()
 
-      if (this.skills.length > 0 && this.lastUpdated && (now - this.lastUpdated < this.ttl)) {
-        console.log('Навыки уже есть в сторе, пропускаем загрузку');
-        return; 
-      }
+      // if (this.skills.length > 0 && this.lastUpdated && (now - this.lastUpdated < this.ttl)) {
+      //   console.log('Навыки уже есть в сторе, пропускаем загрузку');
+      //   return; 
+      // }
 
       const response = await skillsApi.getSkills(token)
 
@@ -41,6 +41,36 @@ const useSkillsStore = defineStore('skills', {
       console.log(response.data)
 
       this.skills.push(response.data)
+
+      return response.data
+    },
+
+    async updateSkill(data, token) {
+      console.log(`Привет из хранилища`)
+
+      const response = await skillsApi.updateSkill(data, token)
+      
+      const index = this.skills.findIndex(skill => skill.id === response.data.id);
+
+      if (index !== -1) {
+        this.skills[index] = response.data;
+        console.log('Навык успешно обновлен в сторе:', this.skills[index]);
+        return response.data
+      } else {
+        console.error('Навык для обновления не найден в локальном списке');
+      }
+    },
+
+    async deleteSkill(id, token) {
+      console.log(`Привет из хранилища, удаление ${id}`)
+
+      const response = await skillsApi.deleteSkill(id, token)
+      console.log(response)
+
+
+      this.skills = this.skills.filter(skill => skill.id !== id);
+    
+      console.log(response.data)
     },
   },
 
