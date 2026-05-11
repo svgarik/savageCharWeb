@@ -1,9 +1,14 @@
 import { Type } from "class-transformer"
-import { IsEnum, IsNumber, IsString } from "class-validator"
+import { IsEnum, IsNumber, IsOptional, IsString } from "class-validator"
 import { ConditionType, TargetType } from "../models/Condition"
 
 export class CreateConditionDto
 {
+    @IsOptional()
+    @IsNumber()
+    @Type(() => Number)
+    id?: number;
+
     @IsEnum(ConditionType)
     @Type(() => String)
     type: ConditionType
@@ -24,6 +29,7 @@ export class CreateConditionDto
     @Type(() => String)
     value: string
 
+    @IsOptional()
     @IsNumber()
     @Type(() => Number)
     effect: number

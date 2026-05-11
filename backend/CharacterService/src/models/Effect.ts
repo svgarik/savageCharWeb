@@ -1,7 +1,5 @@
 import { Entity, PrimaryGeneratedColumn, Column, OneToMany, ManyToMany } from "typeorm"
 import { Condition } from "./Condition"
-import { Item } from "./Item"
-import { Edge } from "./Edge"
 import { EffectToCharacter } from "./EffectToCharacter"
 
 export enum EffectType {
@@ -38,7 +36,9 @@ export class Effect {
     })
     ActionTime: number
 
-    @OneToMany(() => Condition, condition => condition.effect)
+    @OneToMany(() => Condition, condition => condition.effect, {
+        cascade: true
+    })
     conditions: Condition[]
 
     @OneToMany(() => EffectToCharacter, character => character.effect)

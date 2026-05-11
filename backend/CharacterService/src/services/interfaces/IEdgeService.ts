@@ -3,6 +3,8 @@ import { IBaseCrudService } from "./IBaseCrudService";
 
 export interface IEdgeService extends IBaseCrudService
 {
+    getAllWithEffects(): Promise<ObjectLiteral[]>
+
     giveEffects(id: number, effectsId: number[]): Promise<void>
 
     deleteEffects(id: number, effectsd: number[]): Promise<void>

@@ -48,6 +48,14 @@ export class EdgeController{
     }
 
     @UseBefore(authMiddleware)
+    @Get("/witheffects")
+    async getAllEdgesWithEffects(@Req() request: RequestWithUserId)
+    {
+        console.log(request.userId)
+        return await this._service.getAllWithEffects()
+    }
+
+    @UseBefore(authMiddleware)
     @Get("/:id")
     async getEdges(@Param('id') id: number)
     {

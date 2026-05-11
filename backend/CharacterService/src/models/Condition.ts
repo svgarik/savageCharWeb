@@ -39,6 +39,6 @@ export class Condition {
     @Column({type: 'varchar'})
     value: string
 
-    @ManyToOne(() => Effect, effect => effect.conditions, { nullable: false })
+    @ManyToOne(() => Effect, effect => effect.conditions, { nullable: false, onDelete: 'CASCADE' })
     effect: Effect
 }
