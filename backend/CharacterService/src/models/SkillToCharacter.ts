@@ -10,6 +10,9 @@ export class SkillToCharacter {
     @Column({type: 'integer', default: 4})
     level: number
 
+    @Column({type: 'integer', default: 0})
+    bonus: number
+
     @ManyToOne(() => Skill)
     @JoinColumn({ name: 'skillId' })
     skill: Skill

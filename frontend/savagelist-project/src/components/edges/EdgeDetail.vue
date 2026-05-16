@@ -9,7 +9,8 @@
       id: Number,
       title: String,
       description: String,
-      effectIds: Array
+      effectIds: Array,
+      actionHide: Boolean
     });
 
     const emit = defineEmits(['hide', 'edit', 'delete']);
@@ -67,7 +68,7 @@
         </transition>
       </div>
 
-      <div class="detail-actions">
+      <div v-if="!actionHide" class="detail-actions">
         <button class="btn-edit" @click="$emit('edit')">Редактировать</button>
         <button class="btn-delete" @click="$emit('delete')">Удалить</button>
       </div>

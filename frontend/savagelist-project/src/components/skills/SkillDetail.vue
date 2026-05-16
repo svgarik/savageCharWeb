@@ -2,7 +2,8 @@
     defineProps({
       id: Number,
       title: String,
-      description: String
+      description: String,
+      actionHide: Boolean
     });
     defineEmits(['hide', 'edit', 'delete']);
 </script>
@@ -17,7 +18,7 @@
             <p class="description">
               {{ description }}
             </p>
-            <div class="detail-actions">
+            <div v-if="!actionHide" class="detail-actions">
               <button class="btn-edit" @click="$emit('edit')">Редактировать</button>
               <button class="btn-delete" @click="$emit('delete')">Удалить</button>
             </div>

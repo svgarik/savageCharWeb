@@ -10,7 +10,7 @@ class Settings {
     DB_USER = env.DB_USER;
     DB_PASSWORD = env.DB_PASSWORD;
     DB_ENTITIES = 'src/models/*.ts'
-    DB_MIGRATION = 'src/migration/*.ts'
+    DB_MIGRATION = 'src/migrations/*.ts'
 
     JWT_SECRET_KEY = env.JWT_SECRET_KEY
     JWT_ACCESS_TOKEN_LIFETIME = parseInt(env.JWT_ACCESS_TOKEN_LIFETIME)

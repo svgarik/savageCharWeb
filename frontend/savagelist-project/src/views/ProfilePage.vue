@@ -7,10 +7,22 @@
     import UserCard from '@/components/users/UserCard.vue';
     import UserStats from '@/components/users/UserStats.vue';
     import EditProfileModal from '@/components/users/EditProfileModal.vue';
+    import useEdgesStore from '@/stores/edges';
+    import useItemsStore from '@/stores/items';
+    import useEffectsStore from '@/stores/effects';
 
 
     const skillsStore = useSkillsStore();
     const { skillsCount } = storeToRefs(skillsStore)
+
+    const edgesStore = useEdgesStore();
+    const { edgesCount } = storeToRefs(edgesStore)
+
+    const itemsStore = useItemsStore();
+    const { itemsCount } = storeToRefs(itemsStore)
+
+    const effetcsStore = useEffectsStore();
+    const { effectsCount } = storeToRefs(effetcsStore)
 
     const isModalOpen = ref(false);
 
@@ -33,6 +45,9 @@
             />
             <UserStats 
                 :total-skills="skillsCount"
+                :total-edges="edgesCount"
+                :total-items="itemsCount"
+                :total-effects="effectsCount"
             />
         </div>
         <EditProfileModal

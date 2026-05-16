@@ -17,6 +17,9 @@ export class Skill {
     @Column({type: 'varchar'})
     name: string
 
+    @Column({type: 'varchar', default: ""})
+    description: string
+
     @Column({
         type: 'enum',
         enum: CharacterAttribut,

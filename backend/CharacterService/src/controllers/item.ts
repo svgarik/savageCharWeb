@@ -48,6 +48,14 @@ export class ItemController{
     }
 
     @UseBefore(authMiddleware)
+    @Get("/witheffects")
+    async getAllEdgesWithEffects(@Req() request: RequestWithUserId)
+    {
+        console.log(request.userId)
+        return await this._service.getAllWithEffects()
+    }
+
+    @UseBefore(authMiddleware)
     @Get("/:id")
     async getItems(@Param('id') id: number)
     {

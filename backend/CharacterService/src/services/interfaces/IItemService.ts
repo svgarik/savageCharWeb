@@ -3,6 +3,8 @@ import { IBaseCrudService } from "./IBaseCrudService";
 
 export interface IItemService extends IBaseCrudService
 {
+    getAllWithEffects(): Promise<ObjectLiteral[]>
+
     giveEffects(id: number, effectsId: number[]): Promise<void>
 
     deleteEffects(id: number, effectsId: number[]): Promise<void>

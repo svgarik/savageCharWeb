@@ -4,7 +4,7 @@
     const props = defineProps({
       totalCharacters: { type: Number, default: 0 },
       totalSkills: { type: Number, default: 0 },
-      totalEgdes: { type: Number, default: 0 },
+      totalEdges: { type: Number, default: 0 },
       totalItems: { type: Number, default: 0 },
     });
 
@@ -25,7 +25,7 @@
           </li>
           <li class="stats-item">
             <span class="stats-label">Черт:</span>
-            <span class="stats-value">{{ totalEgdes }}</span>
+            <span class="stats-value">{{ totalEdges }}</span>
           </li>
           <li class="stats-item">
             <span class="stats-label">Предметов:</span>

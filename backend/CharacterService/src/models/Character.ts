@@ -37,22 +37,32 @@ export class Character {
     // Ловкость
     @Column({type: 'integer', default: 4})
     agility: number
+    @Column({type: 'integer', default: 0})
+    agilityBonus: number
 
     // Смекалка
     @Column({type: 'integer', default: 4})
     smarts: number
+    @Column({type: 'integer', default: 0})
+    smartsBonus: number
     
     // Характер
     @Column({type: 'integer', default: 4})
     spirit: number
+    @Column({type: 'integer', default: 0})
+    spiritBonus: number
 
     // Сила
     @Column({type: 'integer', default: 4})
     strenght: number
+    @Column({type: 'integer', default: 0})
+    strenghtBonus: number
 
     // Выносливость
     @Column({type: 'integer', default: 4})
     vigor: number
+    @Column({type: 'integer', default: 0})
+    vigorBonus: number
 
     // Саб статы:
 

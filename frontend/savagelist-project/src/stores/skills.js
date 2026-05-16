@@ -19,10 +19,10 @@ const useSkillsStore = defineStore('skills', {
 
       const now = Date.now()
 
-      // if (this.skills.length > 0 && this.lastUpdated && (now - this.lastUpdated < this.ttl)) {
-      //   console.log('Навыки уже есть в сторе, пропускаем загрузку');
-      //   return; 
-      // }
+      if (this.skills.length > 0 && this.lastUpdated && (now - this.lastUpdated < this.ttl)) {
+        console.log('Навыки уже есть в сторе, пропускаем загрузку');
+        return; 
+      }
 
       const response = await skillsApi.getSkills(token)
 

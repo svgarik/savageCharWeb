@@ -1,134 +1,161 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn, OneToOne, OneToMany, ManyToMany, JoinTable } from "typeorm"
 import { CharacterDescription } from "../models/CharacterDescription"
-import { IsBoolean, IsNumber, IsString, ValidateNested } from "class-validator"
+import { IsBoolean, IsNumber, IsOptional, IsString, ValidateNested } from "class-validator"
 import { Type } from "class-transformer"
 import { CharacterRank } from "../models/Character"
 import { UpdateCharacterDescrioptionDto } from "./updateCharacterDescrioptionDto"
 
-@Entity()
 export class UpdateCharacterDto {
 
-    // @IsString()
-    // @Type(() => String)
-    // name?: string
+    @IsString()
+    @Type(() => String)
+    @IsOptional()
+    name?: string
 
-    // @IsNumber()
-    // @Type(() => Number)
-    // weight?: number
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    weight?: number
 
-    // // Характеристики:
+    // Характеристики:
     
-    // // Ловкость
-    // @IsNumber()
-    // @Type(() => Number)
-    // agility?: number
+    // Ловкость
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    agility?: number
 
-    // // Смекалка
-    // @IsNumber()
-    // @Type(() => Number)
-    // smarts?: number
+    // Смекалка
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    smarts?: number
     
-    // // Характер
-    // @IsNumber()
-    // @Type(() => Number)
-    // spirit?: number
+    // Характер
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    spirit?: number
 
-    // // Сила
-    // @IsNumber()
-    // @Type(() => Number)
-    // strenght?: number
+    // Сила
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    strenght?: number
 
-    // // Выносливость
-    // @IsNumber()
-    // @Type(() => Number)
-    // vigor?: number
+    // Выносливость
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    vigor?: number
 
-    // // Саб статы:
+    // Саб статы:
 
-    // // Шаг
-    // @IsNumber()
-    // @Type(() => Number)
-    // pace?: number
+    // Шаг
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    pace?: number
 
-    // // Кость бега
-    // @IsNumber()
-    // @Type(() => Number)
-    // run?: number
+    // Кость бега
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    run?: number
 
-    // // Защита
-    // @IsNumber()
-    // @Type(() => Number)
-    // parry?: number
+    // Защита
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    parry?: number
 
-    // // Стойкость
-    // @IsNumber()
-    // @Type(() => Number)
-    // toughness?: number
+    // Стойкость
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    toughness?: number
 
-    // // Броня
-    // @IsNumber()
-    // @Type(() => Number)
-    // armor?: number
+    // Броня
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    armor?: number
 
-    // // Хиты (обычно 3 или 1)
-    // @IsNumber()
-    // @Type(() => Number)
-    // hp?: number
+    // Хиты (обычно 3 или 1)
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    hp?: number
 
     // Раны
     @IsNumber()
     @Type(() => Number)
+    @IsOptional()
     wounds?: number
 
-    // // Усталость
-    // @IsNumber()
-    // @Type(() => Number)
-    // fatigue?: number
+    // Усталость
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    fatigue?: number
 
-    // // Усталость
-    // @IsNumber()
-    // @Type(() => Number)
-    // maxFatigue?: number
+    // Усталость
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    maxFatigue?: number
 
-    // // Состояния:
+    // Состояния:
 
     @IsBoolean()
     @Type(() => Boolean)
+    @IsOptional()
     isShaken?: boolean
 
     @IsNumber()
     @Type(() => Number)
+    @IsOptional()
     isDead?: boolean
 
-    // // Прочее
+    // Прочее
 
-    // @IsNumber()
-    // @Type(() => Number)
-    // maxWeight?: number
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    maxWeight?: number
 
-    // @IsNumber()
-    // @Type(() => Number)
-    // wildDice?: number
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    wildDice?: number
 
-    // @IsNumber()
-    // @Type(() => Number)
-    // advance?: number
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    advance?: number
 
-    // @IsString()
-    // @Type(() => String)
-    // rank?: CharacterRank
+    @IsString()
+    @Type(() => String)
+    @IsOptional()
+    rank?: CharacterRank
 
-    // // Пользовательские настройки
+    // Пользовательские настройки
 
-    // @IsNumber()
-    // @Type(() => Number)
-    // isVisible?: boolean
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    isVisible?: boolean
 
-    // // Арт пока не предусмотрен
+    // Арт пока не предусмотрен
 
-    // // Связи:
+    // Связи:
     
-    // @ValidateNested() // Валидация вложенного объекта
-    // @Type(() => UpdateCharacterDescrioptionDto)
-    // description?: UpdateCharacterDescrioptionDto
+    @ValidateNested() // Валидация вложенного объекта
+    @Type(() => UpdateCharacterDescrioptionDto)
+    @IsOptional()
+    description?: UpdateCharacterDescrioptionDto
+
+    @Type(() => Number)
+    @IsOptional()
+    race?: number
 }

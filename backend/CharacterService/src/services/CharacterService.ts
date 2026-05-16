@@ -65,10 +65,20 @@ export class CharacterService implements ICharacterService
             where: { id },
             relations: {
                 description: true,
-                skills: { skill: true },
-                edges: true,
-                effects: { effect: true },
-                items: { item: true }
+                skills: true,
+                effects: true,
+                items: true,
+                race: true,
+                edges: true
+            },
+            loadRelationIds: {
+                relations: [
+                    'edges.edge', 
+                    'effects.effect',
+                    'skills.skill',
+                    'items.item',
+                    'race.edges'
+                ]
             }
         }) as Character
 
@@ -264,6 +274,23 @@ export class CharacterService implements ICharacterService
         this._validator.isCharacterAvalible(ownerId, skillByChar.character)
 
         skillByChar.level = level
+
+        await this._skillToCharRepository.save(skillByChar);
+
+    }
+
+    async upSkillBonus(ownerId: number, skillToCharId: number, bonus: number): Promise<void> {
+        const skillByChar = await this._skillToCharRepository.findOne({
+            where: { id:skillToCharId},
+            relations: ["character"]
+        }) as SkillToCharacter
+        if (!skillByChar)
+        {
+            throw new HttpError(404, 'SkillByChar not found!');
+        }
+        this._validator.isCharacterAvalible(ownerId, skillByChar.character)
+
+        skillByChar.bonus = bonus
 
         await this._skillToCharRepository.save(skillByChar);
 

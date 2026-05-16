@@ -20,6 +20,38 @@ export class ItemService extends BaseCrudService implements IItemService {
         this._effectRepository = dataSource.getRepository(Effect)
     }
 
+        async getAllWithEffects() {
+        const effects = await this._repository.find({
+            loadRelationIds: {
+                relations: ['effects']
+            }
+        });
+        console.log(effects)
+        return effects
+    }
+
+    override async post(entity: DeepPartial<ObjectLiteral>) {
+        const results = await super.post(entity);
+        
+        return this._repository.findOne({
+            where: { id: (results as any).id },
+            loadRelationIds: {
+                relations: ['effects']
+            }
+        });
+    };
+
+    override async patch(id: number, entity: DeepPartial<ObjectLiteral>) {
+        await super.patch(id, entity);
+
+        return this._repository.findOne({
+            where: { id } as any,
+            loadRelationIds: {
+                relations: ['effects']
+            }
+        });
+    };
+
     async giveEffects(id: number, effectsId: number[]): Promise<void> {
         await this._validator.isEffectExist(effectsId)
 

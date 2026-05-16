@@ -31,6 +31,38 @@ const router = createRouter({
       path: '/auth',
       name: 'auth',
       component: () => import('../views/AuthView.vue')
+    },
+    {
+      path: '/items',
+      name: 'items',
+      component: () => import('../views/ItemsPage.vue')
+    },
+
+    // ДЛЯ ПЕРСОНАЖА
+    {
+      path: '/characters/:id',
+      name: 'character-character',
+      component: () => import('../views/character/CharacterPage.vue')
+    },
+    {
+      path: '/characters/:id/skills',
+      name: 'character-skills',
+      component: () => import('../views/character/SkillsPage.vue')
+    },
+    {
+      path: '/characters/:id/edges',
+      name: 'character-edges',
+      component: () => import('../views/character/EdgesPage.vue')
+    },
+    {
+      path: '/characters/:id/items',
+      name: 'character-items',
+      component: () => import('../views/character/PlaceHolder.vue')
+    },
+    {
+      path: '/characters/:id/effects',
+      name: 'character-effects',
+      component: () => import('../views/character/PlaceHolder.vue')
     }
   ]
 })

@@ -1,24 +1,28 @@
 <script setup>
   import { onMounted, ref, computed } from 'vue';
   import { storeToRefs } from 'pinia';
+  import { useRouter } from 'vue-router';
   import BaseLayout from '@/layouts/BaseLayout.vue';
   import SkillItem from '@/components/skills/SkillItem.vue';
   import SkillDetail from '@/components/skills/SkillDetail.vue';
   import SkillForm from '@/components/skills/SkillForm.vue';
   import useSkillsStore from '@/stores/skills';
   import useUserStore from '@/stores/user';
+  import { useCurrentCharacterStore } from '@/stores/currentCharacter';
 
+  const router = useRouter();
   const userStore = useUserStore()
   const { token } = storeToRefs(userStore)
 
   const skillsStore = useSkillsStore();
+
+  const currentCharacterStore = useCurrentCharacterStore();
 
   const selectedSkill = ref(null);
   const isCreating = ref(false);
   const isEditing = ref(false);
 
   const selectSkill = (skill) => {
-    skill['description'] = "Описание из БД"
     selectedSkill.value = skill;
     isCreating.value = false;
     isEditing.value = false;
@@ -91,6 +95,11 @@
   onMounted(async () => {
     await skillsStore.getSkills(token.value);
   });
+
+  const goToChar = () => {
+    router.push({ name: 'character-skills', params: { id: currentCharacterStore.character.id } });
+  };
+
 </script>
 
 <template>
@@ -101,6 +110,7 @@
         <!-- ЛЕВАЯ КОЛОНКА: Список и поиск -->
         <div class="skills-list-container">
           <div class="list-header">
+            <button v-if="currentCharacterStore.selectedId" @click="goToChar" class="back-btn">← К списку навыков персонажа</button>
             <h1>Навыки</h1>
             
             <div class="search-wrapper">
@@ -249,5 +259,15 @@
       color: #999;
       font-style: italic;
       margin-top: 20px;
+    }
+
+    .back-btn {
+      background: none;
+      border: none;
+      color: #666;
+      cursor: pointer;
+      font-size: 0.9rem;
+      padding: 5px 0;
+      transition: 0.2s;
     }
 </style>

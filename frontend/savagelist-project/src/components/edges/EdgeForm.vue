@@ -152,7 +152,7 @@
 
       <div class="form-actions">
         <button type="button" class="btn-cancel" @click="$emit('cancel')">Отмена</button>
-        <button type="submit" class="btn-create">{{ initialData ? 'Сохранить изменения' : 'Создать навык' }}</button>
+        <button type="submit" class="btn-create">{{ initialData ? 'Сохранить изменения' : 'Создать черту' }}</button>
       </div>
     </form>
 

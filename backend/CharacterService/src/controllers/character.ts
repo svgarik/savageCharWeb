@@ -164,6 +164,18 @@ export class CharacterController{
     }
 
     @UseBefore(authMiddleware)
+    @Patch("/skills/:skillId/bonus/:bonus")
+    async setSkillBonus(
+        @Req() request: RequestWithUserId,
+        @Param('skillId') skillId: number,
+        @Param('bonus') bonus: number
+    )
+    {
+        await this._service.upSkillBonus(request.userId, skillId, bonus)
+        return {"message": "Successfully"}
+    }
+
+    @UseBefore(authMiddleware)
     @Delete("/skills/delete")
     @HttpCode(204)
     async deleteSkills(@Req() request: RequestWithUserId, @Body() skills: number[])

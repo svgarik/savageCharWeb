@@ -27,6 +27,7 @@ export interface ICharacterService
     giveSkills(ownerId: number, charId: number, skillsId: number[]): Promise<void>
 
     upSkill(ownerId: number, skillToCharId: number, level: number): Promise<void>
+    upSkillBonus(ownerId: number, skillToCharId: number, bonus: number): Promise<void>
 
     deleteItems(ownerId: number, itemsByCharId: number[]): Promise<void>
     deleteEffects(ownerId: number, effectsByCharId: number[]): Promise<void>

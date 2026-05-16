@@ -1,15 +1,41 @@
 <script setup>
-    import NavButton from '@/components/NavBut.vue'; // Путь может отличаться в зависимости от настроек
+    import { computed } from 'vue';
 
+    import NavButton from '@/components/NavBut.vue';
+    import { useCurrentCharacterStore } from '@/stores/currentCharacter';
+
+    const currentCharacterStore = useCurrentCharacterStore()
     // Список основных разделов
-    const navItems = [
-        { label: 'Персонажи', to: { name: 'characters' }, disabled: false },
-        { label: 'Навыки', to: { name: 'skills' }, disabled: false },
-        { label: 'Черты', to: { name: 'edges' }, disabled: false },
-        { label: 'Предметы', to: { name: 'items' }, disabled: true },
-        { label: 'Эффекты', to: { name: 'effects' }, disabled: false },
-    ];
+    const navItems = computed(() => {
+        const charId = currentCharacterStore.selectedId;
 
+        return [
+            { label: 'Персонажи',
+            to: charId ? { name: 'character-character', params: { id: charId } } : { name: 'characters' },
+            disabled: false
+            },
+            { 
+            label: 'Навыки', 
+            to: charId ? { name: 'character-skills', params: { id: charId } } : { name: 'skills' }, 
+            disabled: false 
+            },
+            { 
+            label: 'Черты', 
+            to: charId ? { name: 'character-edges', params: { id: charId } } : { name: 'edges' }, 
+            disabled: false 
+            },
+            { 
+            label: 'Предметы', 
+            to: charId ? { name: 'character-items', params: { id: charId } } : { name: 'items' }, 
+            disabled: false 
+            },
+            { 
+            label: 'Эффекты', 
+            to: charId ? { name: 'character-effects', params: { id: charId } } : { name: 'effects' }, 
+            disabled: false 
+            },
+        ];
+    });
     // Список пользовательских действий
     const userItems = [
         { label: 'Профиль', to: { name: 'profile' }},

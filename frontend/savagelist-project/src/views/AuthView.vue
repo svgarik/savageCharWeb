@@ -21,7 +21,7 @@
       console.log('Попытка входа с данными:', formData);
       try {
         await new Promise(resolve => setTimeout(resolve, 1000));
-        console.log('Авторизация')
+        console.log('Авторизация', formData)
         await userStore.getToken(formData)
         await userStore.getUserByEmail(formData)
         router.push('/characters');

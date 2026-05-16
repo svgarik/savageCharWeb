@@ -8,6 +8,10 @@ export class CreateSkillDto
     @Type(() => String)
     name: string
 
+    @IsString()
+    @Type(() => String)
+    description: string
+
     @IsEnum(CharacterAttribut)
     @Type(() => String)
     attribute: CharacterAttribut

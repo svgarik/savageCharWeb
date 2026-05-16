@@ -38,7 +38,9 @@ const useEdgesStore = defineStore('edges', {
 
       const { effects, ...edgeData } = data;
 
-      await this.giveEffects(token, edgeData.id, effects)
+      if (effects.length) {
+        await this.giveEffects(token, edgeData.id, effects)
+      }
 
       const response = await edgesApi.createEdge(edgeData, token)
       
@@ -67,7 +69,9 @@ const useEdgesStore = defineStore('edges', {
         await this.deleteEffects(token, edgeData.id, idsToDelete)
       }
 
-      await this.giveEffects(token, edgeData.id, effects)
+      if (effects.length) {
+        await this.giveEffects(token, edgeData.id, effects)
+      }
 
       const response = await edgesApi.updateEdge(edgeData, token)
 
