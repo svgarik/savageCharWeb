@@ -119,6 +119,7 @@ export const useCurrentCharacterStore = defineStore('character', {
       const edge = {
           id: Date.now(),
           edgeId: id,
+          active: true
         }
       this.character.edges.push(edge)
 
@@ -138,6 +139,122 @@ export const useCurrentCharacterStore = defineStore('character', {
         }
     },
 
+    giveItem(id, token) {
+      if (!this.character) return;
+      const item = {
+          id: Date.now(),
+          itemId: id,
+          quantity: 1,
+          status: "moving"
+        }
+      this.character.items.push(item)
 
+      return item
+    },
+
+    removeItem(id, token) {
+        const itemIndex = this.character.items.findIndex(s => s.itemId === id);
+        
+        console.log(this.character.items, "itemIndex", id)
+
+        if (itemIndex !== -1) {
+            this.character.items.splice(itemIndex, 1);
+          
+            // 5. Вызываем метод API через стор
+            // await charStore.removeItem(itemId);
+        }
+    },
+
+    quantityChange(itemId, value, token) {
+      const item = this.character?.items?.find(i => i.itemId === itemId);
+      
+      if (!item) return;
+
+      const previousValue = item.quantity;
+
+      item.quantity = value;
+
+      try {
+        console.log(`Количество предмета ${itemId} успешно изменено на ${value}`);
+      } catch (error) {
+        console.error('Ошибка при изменении количества предмета:', error);
+        item.quantity = previousValue;
+      }
+    },
+
+    async statusChange(itemId, value, token) {
+      const item = this.character?.items?.find(i => i.itemId === itemId);
+      if (!item) return;
+
+      console.log(item)
+
+      const previousValue = item.quantity;
+
+      item.status = value;
+
+      try {
+        console.log(`Количество предмета ${itemId} успешно изменено на ${value}`);
+      } catch (error) {
+        console.error('Ошибка при изменении количества предмета:', error);
+        item.status = previousValue;
+      }
+    },
+
+    giveEffect(id, token) {
+      if (!this.character) return;
+      const effect = {
+          id: Date.now(),
+          effectId: id,
+          active: true
+        }
+      this.character.effects.push(effect)
+
+      return effect
+    },
+
+    removeEffect(id, token) {
+        const effectIndex = this.character.effects.findIndex(s => s.effectId === id);
+        
+        console.log(this.character.effects, "effectIndex", id)
+
+        if (effectIndex !== -1) {
+            this.character.effects.splice(effectIndex, 1);
+          
+            // 5. Вызываем метод API через стор
+            // await charStore.removeEffect(effectId);
+        }
+    },
+
+    async toggleEdgeActive(instanceId, nextActiveState, token) {
+      console.log(`[API Stub] Переключение Edge (ID связующей строки: ${instanceId}) -> Активен: ${nextActiveState}`);
+  
+      if (!this.character || !this.character.edges) return;
+
+      // Ищем конкретное преимущество по id строки связи (instanceId)
+      const edgeInstance = this.character.edges.find(e => e.id === instanceId);
+      
+      if (edgeInstance) {
+        edgeInstance.active = nextActiveState;
+      } else {
+        console.warn(`[Store Warning] Не удалось найти Edge с instanceId: ${instanceId}`);
+      }
+    },
+    
+    async toggleEffectActive(instanceId, nextActiveState, token) {
+      console.log(`[API Stub] Переключение Effect (ID связующей строки: ${instanceId}) -> Активен: ${nextActiveState}`);
+  
+      // Проверяем существование персонажа и массива эффектов
+      if (!this.character || !this.character.effects) return;
+
+      // Ищем конкретный личный эффект по id строки связи (instanceId)
+      const effectInstance = this.character.effects.find(e => e.id === instanceId);
+      
+      if (effectInstance) {
+        // Включаем/выключаем эффект локально
+        effectInstance.active = nextActiveState;
+      } else {
+        console.warn(`[Store Warning] Не удалось найти Effect с instanceId: ${instanceId}`);
+      }
+    }
   }
 });

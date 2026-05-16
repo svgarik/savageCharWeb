@@ -20,6 +20,8 @@ export interface ICharacterService
     setVisibleStatus(ownerId: number, id: number, status: boolean): Promise<void>
 
     changeItemStatus(ownerId: number, charId: number, itemId: number, status: ItemStatus): Promise<void>
+    changeItemQuantity(ownerId: number, charId: number, itemId: number, quantity: number): Promise<void>
+    
 
     giveItems(ownerId: number, charId: number, itemsId: number[]): Promise<void>
     giveEffects(ownerId: number, charId: number, effectsId: number[]): Promise<void>

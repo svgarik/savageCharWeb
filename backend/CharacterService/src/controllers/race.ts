@@ -48,6 +48,14 @@ export class RaceController{
     }
 
     @UseBefore(authMiddleware)
+    @Get("/withedges")
+    async getAllEdgesWithEdges(@Req() request: RequestWithUserId)
+    {
+        console.log(request.userId)
+        return await this._service.getAllWithEdges()
+    }
+
+    @UseBefore(authMiddleware)
     @Get("/:id")
     async getRaces(@Param('id') id: number)
     {

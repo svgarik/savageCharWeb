@@ -1,232 +1,398 @@
 <script setup>
-  import { onMounted, ref, computed } from 'vue';
-  import { storeToRefs } from 'pinia';
-  import BaseLayout from '@/layouts/BaseLayout.vue';
-  import EffectItem from '@/components/effects/EffectItem.vue';
-  import EffectDetail from '@/components/effects/EffectDetail.vue';
-  import EffectForm from '@/components/effects/EffectForm.vue';
-  import useEffectsStore from '@/stores/effects';
-  import useUserStore from '@/stores/user';
+    import { onMounted, ref, computed } from 'vue';
+    import { storeToRefs } from 'pinia';
+    import { useCurrentCharacterStore } from '@/stores/currentCharacter';
+    import { useRouter } from 'vue-router';
+    import useEffectsStore from '@/stores/effects';
+    import useUserStore from '@/stores/user';
 
-  const userStore = useUserStore()
-  const { token } = storeToRefs(userStore)
+    import EffectDetail from '@/components/effects/EffectDetail.vue';
+    import EffectItem from '@/components/effects/EffectItem.vue';
+    import BaseLayout from '@/layouts/BaseLayout.vue';
+    import EntitySelector from '@/components/EntitySelector.vue';
+    import useEdgesStore from '@/stores/edges';
+    import useItemsStore from '@/stores/items';
+    import useRacesStore from '@/stores/races';
 
-  const effectsStore = useEffectsStore();
+    const router = useRouter();
+    const charStore = useCurrentCharacterStore();
+    const effectsStore = useEffectsStore();
+    const edgesStore = useEdgesStore();
+    const itemsStore = useItemsStore();
+    const racesStore = useRacesStore();
+    const userStore = useUserStore();
+    const { token } = storeToRefs(userStore);
 
-  const selectedEffect = ref(null);
-  const isCreating = ref(false);
-  const isEditing = ref(false);
+    const selectedEffectId = ref(null);
+    const searchQuery = ref('');
 
-  const selectEffect = (effect) => {
-    selectedEffect.value = effect;
-    isCreating.value = false;
-    isEditing.value = false;
-    console.log(effect)
-  };
+    const char = computed(() => charStore.character);
 
-  const startCreating = () => {
-    selectedEffect.value = null;
-    isCreating.value = true;
-    isEditing.value = false;
-  };
+    const sourceLabels = {
+      direct: 'Личные',
+      race: 'От расы',
+      edge: 'От черт',
+      item: 'От экипировки'
+    };
 
-  const cancelSubmit = () => {
-    isCreating.value = false;
-    isEditing.value = false;
-  };
+    // 1. АГРЕГАТОР ЭФФЕКТОВ С УЧЕТОМ СТАТУСА АКТИВНОСТИ
+    const characterEffectsFull = computed(() => {
+        if (!char.value || !effectsStore.effects.length) return [];
 
-  const startEditing = () => {
-    isEditing.value = true;
-  };
+        const allEffects = [];
 
-  async function handleSubmit(data) {
-    if (isEditing.value) {
-      selectedEffect.value = await effectsStore.updateEffect(data, token.value);
-    } else {
-      selectedEffect.value = await effectsStore.createEffect(data, token.value);
-    }
-    isCreating.value = false;
-    isEditing.value = false;
-  };
+        // Источник А: Личные эффекты персонажа
+        if (char.value.effects) {
+            char.value.effects.forEach(charEffect => {
+                const effect = effectsStore.effects.find(e => e.id === charEffect.effectId);
+                if (effect) {
+                    allEffects.push({
+                        ...effect,
+                        sourceType: 'direct',
+                        sourceName: 'Личный эффект',
+                        instanceId: charEffect.id,           // ID строки связи для API
+                        active: charEffect.active ?? true    // Текущий статус
+                    });
+                }
+            });
+        }
 
-  const handleDelete = async (id) => {
-    if (confirm('Удалить этот навык?')) {
-        await effectsStore.deleteEffect(id, token.value);
-        selectedEffect.value = null;
-    }
-  }
+        // Источник Б: Преимущества персонажа (Edges)
+        if (char.value.edges) {
+            char.value.edges.forEach(charEdge => {
+                const edgeId = charEdge.edgeId || charEdge;
+                const globalEdge = edgesStore.edges.find(e => e.id === edgeId);
+                if (globalEdge?.effects) {
+                    globalEdge.effects.forEach(effId => {
+                        const effect = effectsStore.effects.find(e => e.id === effId);
+                        if (effect) {
+                            allEffects.push({
+                                ...effect,
+                                sourceType: 'edge',
+                                sourceName: `Преимущество: ${globalEdge.name}`,
+                                instanceId: charEdge.id,          // ID строки связи edges
+                                active: charEdge.active ?? true   // Статус берем от Edge
+                            });
+                        }
+                    });
+                }
+            });
+        }
 
-  const searchQuery = ref('');
+        // Источник В: Раса персонажа (Всегда активны, бегунок заблокирован)
+        const raceId = char.value.raceId || char.value.race?.id;
+        if (raceId) {
+            const globalRace = racesStore.races.find(r => r.id === raceId);
+            if (globalRace) {
+                const raceEdgeIds = globalRace.edges || globalRace.edgeIds || [];
+                raceEdgeIds.forEach(edgeId => {
+                    const globalEdge = edgesStore.edges.find(e => e.id === edgeId);
+                    if (globalEdge?.effects) {
+                        globalEdge.effects.forEach(effId => {
+                            const effect = effectsStore.effects.find(e => e.id === effId);
+                            if (effect) {
+                                allEffects.push({
+                                    ...effect,
+                                    sourceType: 'race',
+                                    sourceName: `Раса: ${globalRace.name}`,
+                                    instanceId: null,
+                                    active: true 
+                                });
+                            }
+                        });
+                    }
+                });
+            }
+        }
 
-  const filteredEffects = computed(() => {
-      const query = searchQuery.value.toLowerCase().trim();
+        // Источник Г: Экипированные предметы
+        if (char.value.items) {
+            char.value.items.forEach(charItem => {
+                const globalItem = itemsStore.items.find(i => i.id === charItem.itemId);
+                if (globalItem?.effects) {
+                    globalItem.effects.forEach(effId => {
+                        const effect = effectsStore.effects.find(e => e.id === effId);
+                        if (effect) {
+                            allEffects.push({
+                                ...effect,
+                                sourceType: 'item',
+                                sourceName: `Предмет: ${globalItem.name}`,
+                                instanceId: charItem.itemId || globalItem.id, 
+                                active: charItem.status === 'equipped' // Активен, если экипирован
+                            });
+                        }
+                    });
+                }
+            });
+        }
 
-      const filtered = effectsStore.effects.filter(effect => {
-          return effect.name.toLowerCase().includes(query);
-      });
+        return allEffects;
+    });
 
-      return filtered;
-  });
+    const selectedEffect = computed(() => {
+        if (!selectedEffectId.value) return null;
+        return characterEffectsFull.value.find(e => e.id === selectedEffectId.value) || null;
+    });
 
-  onMounted(async () => {
-    await effectsStore.getEffects(token.value);
-  });
+    const existingEffectIds = computed(() => {
+      return characterEffectsFull.value.map(s => s.id);
+    });
+
+    const groupedEffects = computed(() => {
+        const groups = {};
+        Object.keys(sourceLabels).forEach(key => { groups[key] = []; });
+        const query = searchQuery.value.toLowerCase().trim();
+
+        const filtered = characterEffectsFull.value.filter(effect => {
+            if (!effect || !effect.name) return false; 
+            return effect.name.toLowerCase().includes(query);
+        });
+        
+        filtered.forEach(effect => {
+            const source = effect.sourceType || 'direct'; 
+            groups[source].push(effect);
+        });
+
+        const sortedGroups = {};
+        Object.keys(groups).forEach(key => {
+            if (groups[key].length > 0) sortedGroups[key] = groups[key];
+        });
+
+        return sortedGroups;
+    });
+
+    // 2. ОБРАБОТЧИК ПЕРЕКЛЮЧЕНИЯ АКТИВНОСТИ
+    const handleToggleActive = async (effect) => {
+      const nextActiveState = !effect.active;
+      console.log(`Переключение активности для ${effect.sourceType} (ID: ${effect.instanceId}) на значение: ${nextActiveState}`);
+
+      if (effect.sourceType === 'item') {
+        const targetStatus = nextActiveState ? 'equipped' : 'moving';
+        await charStore.statusChange(effect.instanceId, targetStatus, token.value);
+      }
+
+      else if (effect.sourceType === 'direct') {
+        if (typeof charStore.toggleEffectActive === 'function') {
+           await charStore.toggleEffectActive(effect.instanceId, nextActiveState, token.value);
+        } else {
+           const found = char.value.effects.find(e => e.id === effect.instanceId);
+           if (found) found.active = nextActiveState;
+        }
+      }
+
+      else if (effect.sourceType === 'edge') {
+        // Для преимуществ (проверь название экшена в своем сторе, например toggleEdge)
+        if (typeof charStore.toggleEdgeActive === 'function') {
+           await charStore.toggleEdgeActive(effect.instanceId, nextActiveState, token.value);
+        } else {
+           const found = char.value.edges.find(e => e.id === effect.instanceId);
+           if (found) found.active = nextActiveState;
+        }
+      }
+    };
+
+    const handleAddNewEffect = async (baseEffect) => {
+      await charStore.giveEffect(baseEffect.id, token.value);
+    };
+
+    const selectEffect = (effect) => {
+      selectedEffectId.value = effect.id;
+    };
+
+    const handleDeleteEffect = async (effectId) => {
+        if (!confirm('Вы уверены, что хотите удалить этот эффект из листа персонажа?')) return;
+        await charStore.removeEffect(effectId, token.value);
+        if (selectedEffectId.value === effectId) selectedEffectId.value = null;
+    };
+
+    onMounted(async () => {
+        if (effectsStore.effects.length === 0) await effectsStore.getEffects(token.value);
+        if (edgesStore.edges.length === 0) await edgesStore.getEdges(token.value);
+        if (itemsStore.items.length === 0) await itemsStore.getItems(token.value);
+        if (racesStore.races.length === 0) await racesStore.getRaces(token.value);
+    });
+
+    const goBack = () => { router.push({ name: 'effects' }); };
 </script>
 
 <template>
   <BaseLayout>
     <div class="effects-page">
-      <div :class="['effects-layout', { 'is-split': selectedEffect || isCreating }]">
-        
-        <!-- ЛЕВАЯ КОЛОНКА: Список и поиск -->
-        <div class="effects-list-container">
-          <div class="list-header">
-            <h1>Эффекты</h1>
-            
-            <div class="search-wrapper">
-              <input 
-                v-model="searchQuery" 
-                type="text" 
-                placeholder="Поиск по названию..." 
-                class="search-input"
-              />
-              <span v-if="searchQuery" class="clear-search" @click="searchQuery = ''">×</span>
-            </div>
+      <button @click="goBack" class="back-btn">← К списку всех эффектов</button>
+
+      <div :class="['effects-layout', { 'is-split': selectedEffect }]">
+          <div class="effects-list-container">
+              <div class="list-header">
+                  <h1>Черты персонажа</h1>
+                  <div class="search-wrapper">
+                      <input v-model="searchQuery" type="text" placeholder="Поиск эффекта..." class="search-input" />
+                  </div>
+              </div>
+
+              <div class="list-items">
+                <div v-for="(effects, sourceKey) in groupedEffects" :key="sourceKey" class="type-group">
+                  <h3 class="type-title">{{ sourceLabels[sourceKey] || 'Прочее' }}</h3>
+                  
+                  <div v-for="effect in effects" :key="effect.id" class="effect-entry" :class="{ 'is-inactive': !effect.active }">
+                    
+                    <label v-if="sourceKey !== 'race'" class="switch-toggle" title="Включить / Выключить эффект">
+                      <input 
+                        type="checkbox" 
+                        :checked="effect.active" 
+                        @change="handleToggleActive(effect)" 
+                      />
+                      <span class="slider round"></span>
+                    </label>
+                    <span v-else class="permanent-active-icon" title="Постоянный расовый эффект">⚡</span>
+
+                    <EffectItem 
+                      :name="effect.name || 'Без имени'"
+                      class="effect-main-info"
+                      :class="{ 'is-selected': selectedEffectId === effect.id }"
+                      @select="selectEffect(effect)"
+                    />
+                    
+                    <span v-if="sourceKey !== 'direct'" class="source-tag">
+                      {{ effect.sourceName }}
+                    </span>
+                    
+                    <button 
+                      v-if="sourceKey === 'direct'"
+                      class="delete-row-btn" 
+                      @click.stop="handleDeleteEffect(effect.id)"
+                      title="Удалить эффект"
+                    >
+                      🗑️
+                    </button>
+                  </div>
+                </div>
+              </div>
           </div>
 
-          <!-- Список групп -->
-          <div class="list-items">
-              <EffectItem 
-                v-for="effect in filteredEffects" 
-                :key="effect.id" 
-                :name="effect.name"
-                :class="{ 'is-selected': selectedEffect?.id === effect.id }"
-                @select="selectEffect(effect)"
+          <div class="effects-detail-container">
+              <EffectDetail 
+                v-if="selectedEffect"
+                :id="selectedEffect.id"
+                :title="selectedEffect.name"
+                :description="selectedEffect.description"
+                :conditions="selectedEffect.conditions"
+                @hide="selectedEffectId = null"
+                :action-hide="true"
               />
-            
-            <div v-if="Object.keys(filteredEffects).length === 0" class="no-results">
-              Ничего не найдено
-            </div>
           </div>
+      </div> 
 
-          <button class="add-effect-btn" @click="startCreating">
-            <span class="plus-icon">+</span>
-            Создать новый эффект
-          </button>
-        </div>
-
-        <!-- ПРАВАЯ КОЛОНКА: Форма или Детали -->
-        <div class="effects-detail-container">
-          <EffectForm 
-            v-if="isCreating || isEditing"
-            :initialData="isEditing ? selectedEffect : null"
-            @cancel="cancelSubmit"
-            @submit="handleSubmit"
-          />
-
-          <EffectDetail 
-            v-else-if="selectedEffect" 
-            :id = "selectedEffect.id"
-            :title="selectedEffect.name"
-            :description="selectedEffect.description" 
-            :conditions="selectedEffect.conditions"
-            @hide="selectedEffect = null"
-            @edit="startEditing"
-            @delete="handleDelete(selectedEffect.id)"
-          />
-        </div>
-
+      <div class="add-effect-section">
+        <EntitySelector 
+          :items="effectsStore.effects" 
+          :alreadySelectedIds="existingEffectIds"
+          placeholder="Введите название эффекта..."
+          label="+ Получить эффект"
+          @select="handleAddNewEffect"
+        >
+          <template #item="{ item }">
+            <div class="selector-item">
+              <span class="item-name">{{ item.name }}</span>
+              <small class="item-attr">({{ item.type }})</small>
+            </div>
+          </template>
+        </EntitySelector>
       </div>
     </div>
   </BaseLayout>
 </template>
 
 <style scoped>
-    .effects-page {
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-    .effects-layout {
-      display: flex;
-      gap: 40px; 
-      min-height: 400px;
-      transition: all 0.3s ease;
-    }
-    .effects-list-container {
-      flex: 1; 
-      display: flex;
-      flex-direction: column;
-    }
-    .effects-detail-container { 
-      flex: 0;
-      width: 0;
-      opacity: 0;
-      transition: all 0.3s ease;
-      overflow: hidden;
-    }
+  /* СТИЛИ ДЛЯ КРАСИВОГО БЕГУНКА (TOGGLE SWITCH) */
+  .switch-toggle {
+    position: relative;
+    display: inline-block;
+    width: 38px;
+    height: 20px;
+    flex-shrink: 0;
+  }
 
-    .effects-layout.is-split .effects-detail-container {
-        flex: 1;
-        width: auto;
-        opacity: 1;
-    }
+  .switch-toggle input { 
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
 
-    .add-effect-btn {
-        margin-top: 20px;
-        background: transparent;
-        border: 2px dashed #d4c183;
-        color: #666;
-        padding: 15px;
-        border-radius: 8px;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-    }
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #ccc;
+    transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 20px;
+  }
 
-    .add-effect-btn:hover {
-        background: rgba(212, 193, 131, 0.05);
-        border-style: solid;
-    }
+  .slider:before {
+    position: absolute;
+    content: "";
+    height: 14px;
+    width: 14px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
 
-    .search-wrapper {
-      position: relative;
-      margin-bottom: 20px;
-    }
+  input:checked + .slider {
+    background-color: #8a7a4a; /* Золотисто-коричневый цвет активного состояния под стиль */
+  }
 
-    .search-input {
-      width: 100%;
-      padding: 10px 35px 10px 12px;
-      border: 1px solid #dccc94;
-      border-radius: 4px;
-      background-color: #fffdf5; /* Легкий оттенок пергамента */
-      font-family: inherit;
-      font-size: 0.9rem;
-      box-sizing: border-box;
-      outline: none;
-      transition: box-shadow 0.2s;
-    }
+  input:focus + .slider {
+    box-shadow: 0 0 1px #8a7a4a;
+  }
 
-    .search-input:focus {
-      box-shadow: 0 0 5px rgba(220, 204, 148, 0.5);
-    }
+  input:checked + .slider:before {
+    transform: translateX(18px);
+  }
 
-    .clear-search {
-      position: absolute;
-      right: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      cursor: pointer;
-      color: #8a7a4a;
-      font-size: 1.2rem;
-      font-weight: bold;
-    }
+  /* Визуальное приглушение выключенного эффекта в списке */
+  .effect-entry.is-inactive .effect-main-info {
+    opacity: 0.5;
+    filter: grayscale(0.6);
+  }
 
-    .no-results {
-      text-align: center;
-      color: #999;
-      font-style: italic;
-      margin-top: 20px;
-    }
+  .permanent-active-icon {
+    font-size: 1rem;
+    color: #dccc94;
+    padding: 0 12px 0 10px;
+    user-select: none;
+  }
+
+  .source-tag {
+    font-size: 0.75rem;
+    padding: 3px 8px;
+    background: #f0ecdb;
+    border: 1px solid #dccc94;
+    color: #5d4037;
+    border-radius: 4px;
+    white-space: nowrap;
+    font-style: italic;
+  }
+
+  /* ... Твои базовые стили оформления ... */
+  .effects-page { max-width: 1200px; margin: 0 auto; padding: 20px; }
+  .effects-layout { display: flex; gap: 30px; transition: 0.3s; align-items: flex-start; }
+  .effects-list-container { flex: 1; }
+  .effects-detail-container { flex: 0; width: 0; opacity: 0; transition: 0.3s; overflow: hidden; }
+  .effects-layout.is-split .effects-detail-container { flex: 0.8; width: auto; opacity: 1; overflow: visible; }
+  .search-input { width: 100%; padding: 10px; border: 1px solid #dccc94; border-radius: 4px; margin-bottom: 20px; }
+  .type-title { margin-top: 20px; font-size: 0.85rem; color: #1e2329; text-transform: uppercase; letter-spacing: 1px; padding: 5px 15px; background: #f9f9f9; border-bottom: 1px solid #eee; }
+  .back-btn { background: none; border: none; color: #666; cursor: pointer; font-size: 0.9rem; padding: 5px 0; transition: 0.2s; margin-bottom: 15px; }
+  .add-effect-section { margin-top: 30px; padding: 0 10px; margin-bottom: 50px; }
+  .selector-item { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+  .item-name { font-weight: 500; }
+  .item-attr { color: #8a7a4a; font-size: 0.75rem; font-style: italic; }
+  :deep(.btn-toggle) { height: 50px; font-size: 1rem; transition: all 0.2s ease; background-color: #fffdf5; }
+  :deep(.btn-toggle:hover) { background-color: #f5eedc; border-style: solid; color: #5d4037; }
+  .effect-entry { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; transition: transform 0.2s; }
+  .effect-main-info { flex: 1; }
+  .delete-row-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; opacity: 0.4; transition: all 0.2s; padding: 10px; }
+  .delete-row-btn:hover { opacity: 1; transform: scale(1.2); filter: drop-shadow(0 0 5px rgba(255,0,0,0.2)); }
 </style>

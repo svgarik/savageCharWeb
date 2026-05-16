@@ -118,6 +118,14 @@ export class CharacterController{
     }
 
     @UseBefore(authMiddleware)
+    @Patch("/:charId/items/:itemId/status")
+    async changeItemQuantity(@Req() request: RequestWithUserId, @Param('charId') charId: number, @Param('itemId') itemId: number, @Body() quantity: number)
+    {
+        await this._service.changeItemQuantity(request.userId, charId, itemId, quantity)
+        return {"message": "Successfully"}
+    }
+
+    @UseBefore(authMiddleware)
     @Delete("/items/delete")
     @HttpCode(204)
     async deleteItems(@Req() request: RequestWithUserId, @Body() items: number[])

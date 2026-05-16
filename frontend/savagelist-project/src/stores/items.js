@@ -39,12 +39,12 @@ const useItemsStore = defineStore('items', {
 
       const { effects, ...itemData } = data;
       
-      if (effects.length) {
-        await this.giveEffects(token, itemData.id, effects)
-      }
-      
       const response = await itemsApi.createItem(itemData, token)
       
+      if (effects.length) {
+        await this.giveEffects(token, response.data.id, effects)
+      }
+
       console.log(response.data)
 
       this.items.push(response.data)

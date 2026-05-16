@@ -6,8 +6,9 @@ const usersURL = 'http://localhost:3001/users/api/users'
 const skillsURL = 'http://localhost:3003/characters/api/skills'
 const edgesURL = 'http://localhost:3003/characters/api/edges'
 const effectsURL = 'http://localhost:3003/characters/api/effects'
-const conditionsURL = 'http://localhost:3003/characters/api/effects'
+const conditionsURL = 'http://localhost:3003/characters/api/conditions'
 const itemsURL = 'http://localhost:3003/characters/api/items'
+const racesURL = 'http://localhost:3003/characters/api/races'
 const charactersURL = 'http://localhost:3003/characters/api/characters'
 
 
@@ -32,6 +33,9 @@ const conditionsInstance = axios.create({
 const itemsInstance = axios.create({
     baseURL: itemsURL
 })
+const racesInstance = axios.create({
+    baseURL: racesURL
+})
 const charactersInstance = axios.create({
     baseURL: charactersURL
 })
@@ -45,5 +49,6 @@ export {
     effectsInstance,
     conditionsInstance,
     itemsInstance,
+    racesInstance,
     charactersInstance
 }

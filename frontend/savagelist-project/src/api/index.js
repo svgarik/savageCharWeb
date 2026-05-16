@@ -6,7 +6,8 @@ import {
     effectsInstance,
     conditionsInstance,
     itemsInstance,
-    charactersInstance
+    charactersInstance,
+    racesInstance
 } from "@/api/instances"
 import AuthApi from "@/api/auth"
 import UsersApi from "@/api/users"
@@ -16,6 +17,7 @@ import EffectsApi from "./effects"
 import ConditionsApi from "./conditions"
 import ItemsApi from "./items"
 import СharactersApi from "./characters"
+import RacesApi from "./races"
 
 const authApi = new AuthApi(authInstance)
 const usersApi = new UsersApi(userInstance)
@@ -25,6 +27,7 @@ const effectsApi = new EffectsApi(effectsInstance)
 const conditionsApi = new ConditionsApi(conditionsInstance)
 const itemsApi = new ItemsApi(itemsInstance)
 const charactersApi = new СharactersApi(charactersInstance)
+const racesApi = new RacesApi(racesInstance)
 
 export {
     authApi,
@@ -34,5 +37,6 @@ export {
     effectsApi,
     conditionsApi,
     itemsApi,
+    racesApi,
     charactersApi
 }

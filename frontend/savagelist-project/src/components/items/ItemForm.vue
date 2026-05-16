@@ -1,5 +1,5 @@
 <script setup>
-  import { reactive, onMounted, computed, ref, effect } from 'vue';
+  import { reactive, onMounted, computed, ref } from 'vue';
   import { storeToRefs } from 'pinia';
   import useFormReset from '@/composables/useFormReset'
   import EffectDetail from '../effects/EffectDetail.vue';

@@ -5,6 +5,7 @@ import { Race } from "./Race";
 import { Edge } from "./Edge";
 import { ItemToCharacter } from "./ItemToCharacter";
 import { EffectToCharacter } from "./EffectToCharacter";
+import { EdgeToCharacter } from "./EdgeToCharacter";
 
 export enum CharacterRank {
     NOVICE = 'novice',
@@ -147,9 +148,8 @@ export class Character {
     @ManyToOne(() => Race)
     race: Race
     
-    @ManyToMany(() => Edge)
-    @JoinTable()
-    edges: Edge[]
+    @OneToMany(() => EdgeToCharacter, (edgeToCharacter) => edgeToCharacter.character)
+    edges: EdgeToCharacter[];
 
     @OneToMany(() => SkillToCharacter, skill => skill.character)
     skills: SkillToCharacter[]

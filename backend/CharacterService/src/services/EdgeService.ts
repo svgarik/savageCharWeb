@@ -26,7 +26,6 @@ export class EdgeService extends BaseCrudService implements IEdgeService {
                 relations: ['effects']
             }
         });
-        console.log(effects)
         return effects
     }
 

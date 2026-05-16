@@ -37,6 +37,11 @@ const router = createRouter({
       name: 'items',
       component: () => import('../views/ItemsPage.vue')
     },
+    {
+      path: '/races',
+      name: 'races',
+      component: () => import('../views/RacesPage.vue')
+    },
 
     // ДЛЯ ПЕРСОНАЖА
     {
@@ -57,12 +62,12 @@ const router = createRouter({
     {
       path: '/characters/:id/items',
       name: 'character-items',
-      component: () => import('../views/character/PlaceHolder.vue')
+      component: () => import('../views/character/ItemsPage.vue')
     },
     {
       path: '/characters/:id/effects',
       name: 'character-effects',
-      component: () => import('../views/character/PlaceHolder.vue')
+      component: () => import('../views/character/EffectsPage.vue')
     }
   ]
 })

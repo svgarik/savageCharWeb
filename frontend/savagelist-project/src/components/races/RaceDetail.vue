@@ -1,0 +1,264 @@
+<script setup>
+    import { ref, onMounted, computed } from 'vue';
+    import { storeToRefs } from 'pinia';
+    import useUserStore from '@/stores/user';
+    import EdgeDetail from '../edges/EdgeDetail.vue';
+    import useEdgesStore from '@/stores/edges';
+
+    const props = defineProps({
+      id: Number,
+      title: String,
+      description: String,
+      edgeIds: Array,
+      actionHide: Boolean
+    });
+
+    const emit = defineEmits(['hide', 'edit', 'delete']);
+
+    const userStore = useUserStore()
+    const { token } = storeToRefs(userStore)
+    const edgesStore = useEdgesStore();
+
+    const isEdgesExpanded = ref(false);
+    const selectedEdge = ref(null);
+
+    const raceEdges = computed(() => {
+      return props.edgeIds
+        .map(id => edgesStore.getEdgeById(id))
+        .filter(e => e);
+    });
+
+    console.log(raceEdges.value, "raceEdges")
+
+    onMounted(async () => {
+      if (props.edgeIds?.length > 0) {
+        await edgesStore.updateEdges(token.value, props.edgeIds);
+      }
+    });
+
+    const openEdge = (edge) => {
+      console.log("Клик по эффекту:", edge);
+      selectedEdge.value = edge; // Сразу открываем модалку, которую мы верстали
+    }
+</script>
+    
+<template>
+  <div class="race-detail-card">
+    <div class="card-header">
+      <h2>{{ title }}</h2>
+    </div>
+
+    <div class="card-body">
+      <p class="description">{{ description }}</p>
+
+      <div v-if="edgeIds?.length" class="edges-section">
+        <div class="edges-header" @click="isEdgesExpanded = !isEdgesExpanded">
+          <span>Эффекты ({{ edgeIds.length }})</span>
+          <span class="arrow">{{ isEdgesExpanded ? '▼' : '▶' }}</span>
+        </div>
+
+        <transition name="slide">
+          <ul v-if="isEdgesExpanded" class="edges-list">
+            <li v-for="edge in raceEdges" :key="edge.id" class="edge-item">
+              <span class="edge-name" @click="openEdge(edge)">
+                {{ edge.name }}
+              </span>
+            </li>
+          </ul>
+        </transition>
+      </div>
+
+      <div v-if="!actionHide" class="detail-actions">
+        <button class="btn-edit" @click="$emit('edit')">Редактировать</button>
+        <button class="btn-delete" @click="$emit('delete')">Удалить</button>
+      </div>
+    </div>
+
+    <button class="hide-btn" @click="$emit('hide')">Скрыть</button>
+
+    <Teleport to="body">
+      <div v-if="selectedEdge" class="modal-overlay" @click.self="selectedEdge = null">
+        <div class="modal-content">
+          <EdgeDetail 
+            v-bind="selectedEdge" 
+            @hide="selectedEdge = null"
+            :actionHide="true"
+          />
+        </div>
+      </div>
+    </Teleport>
+  </div>
+</template>
+    
+<style scoped>
+  .detail-actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+  }
+  .btn-edit, .btn-delete {
+      flex: 1;
+      padding: 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      border: 1px solid #dccc94;
+      background: transparent;
+  }
+  .btn-delete:hover { border-color: #e57373; color: #e57373; }
+  .btn-edit:hover { background: #fdfaf0; }
+  
+  .race-detail-card {
+    background: white;
+    border-radius: 6px; 
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    position: sticky;
+    top: 20px;
+    padding: 0; 
+    overflow: hidden;
+    border: none;
+  }
+
+  .card-header {
+    background-color: #dccc94;
+    padding: 15px 20px;
+    text-align: center;
+    border-bottom: 1px solid #cfc08a;
+  }
+
+
+  h2 {
+    margin: 0;
+    color: #2c2c2c;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 1.2rem;
+    font-weight: bold;
+  }
+
+  .card-body {
+    padding: 25px;
+  }
+
+  .description {
+    line-height: 1.6;
+    color: #333;
+    margin-bottom: 25px;
+    margin-top: 0;
+  }
+
+  .hide-btn {
+    background: #dccc94;
+    border: none;
+    color: #2c2c2c;
+    padding: 12px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 600;
+    width: 100%;
+    transition: background 0.2s;
+    font-family: inherit;
+  }
+
+  .hide-btn:hover {
+    background: #cbb87a;
+  }
+  
+  /* Стили карточки черты */
+  .race-detail-card {
+    background: #fff;
+    border: 1px solid #dccc94;
+    border-radius: 8px;
+    position: relative;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  }
+
+  .edges-section {
+    margin: 15px 0;
+    border-top: 1px solid #eee;
+    padding-top: 10px;
+  }
+
+  .edges-header {
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+    color: #8a7a4a;
+    font-size: 0.9rem;
+    padding: 5px;
+    background: #fdfaf3;
+    border-radius: 4px;
+  }
+
+  .edges-list {
+    list-style: none;
+    padding: 5px 0;
+    margin: 0;
+  }
+
+  .edge-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    border-bottom: 1px dashed #eee;
+    transition: background 0.2s;
+  }
+
+  .edge-item:hover {
+    background: #f9f9f9;
+  }
+
+  .edge-name {
+    cursor: pointer;
+    text-decoration: underline;
+    color: #2c3e50;
+    flex: 1;
+  }
+
+  .edge-name:hover {
+    color: #dccc94;
+  }
+
+  .btn-delete-small {
+    background: none;
+    border: none;
+    color: #ffab91;
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 0 5px;
+  }
+
+  .btn-delete-small:hover {
+    color: #e57373;
+  }
+
+  /* Стили модалки */
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+  }
+
+  .modal-content {
+    max-width: 500px;
+    width: 90%;
+    animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  /* Анимация раскрытия списка */
+  .slide-enter-active, .slide-leave-active { transition: all 0.3s ease; }
+  .slide-enter-from, .slide-leave-to { opacity: 0; transform: translateY(-10px); }
+</style>

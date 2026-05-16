@@ -57,6 +57,16 @@ class СharactersApi {
             }
         })
     }
+    
+    getUniversalEffects = async (id, authToken) => {
+        return this.API({
+            method: "GET",
+            url: `/${id}/effects/universal`,
+            headers: {
+                'Authorization': `Bearer ${authToken}`
+            }
+        })
+    }
 }
 
 export default СharactersApi

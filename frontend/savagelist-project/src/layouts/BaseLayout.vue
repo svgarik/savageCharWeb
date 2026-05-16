@@ -8,31 +8,38 @@
     // Список основных разделов
     const navItems = computed(() => {
         const charId = currentCharacterStore.selectedId;
+        const character = currentCharacterStore.character;
 
         return [
-            { label: 'Персонажи',
-            to: charId ? { name: 'character-character', params: { id: charId } } : { name: 'characters' },
-            disabled: false
+            {
+                label: 'Персонажи',
+                to: character ? { name: 'character-character', params: { id: charId } } : { name: 'characters' },
+                disabled: false
             },
             { 
-            label: 'Навыки', 
-            to: charId ? { name: 'character-skills', params: { id: charId } } : { name: 'skills' }, 
-            disabled: false 
+                label: 'Навыки', 
+                to: character ? { name: 'character-skills', params: { id: charId } } : { name: 'skills' }, 
+                disabled: false 
             },
             { 
-            label: 'Черты', 
-            to: charId ? { name: 'character-edges', params: { id: charId } } : { name: 'edges' }, 
-            disabled: false 
+                label: 'Черты', 
+                to: character ? { name: 'character-edges', params: { id: charId } } : { name: 'edges' }, 
+                disabled: false 
             },
             { 
-            label: 'Предметы', 
-            to: charId ? { name: 'character-items', params: { id: charId } } : { name: 'items' }, 
-            disabled: false 
+                label: 'Предметы', 
+                to: character ? { name: 'character-items', params: { id: charId } } : { name: 'items' }, 
+                disabled: false 
             },
             { 
-            label: 'Эффекты', 
-            to: charId ? { name: 'character-effects', params: { id: charId } } : { name: 'effects' }, 
-            disabled: false 
+                label: 'Эффекты', 
+                to: character ? { name: 'character-effects', params: { id: charId } } : { name: 'effects' }, 
+                disabled: false 
+            },
+            { 
+                label: 'Расы', 
+                to: { name: 'races' }, 
+                disabled: character ? true : false
             },
         ];
     });

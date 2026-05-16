@@ -7,14 +7,17 @@ export class EffectToCharacter {
     @PrimaryGeneratedColumn()
     id: number
 
-    @ManyToOne(() => Effect)
+    @Column({type: 'boolean', default: true})
+    active: Boolean
+
+    @ManyToOne(() => Effect, { onDelete: 'CASCADE' })
     @JoinColumn({ name: 'effectId' })
     effect: Effect
 
     @Column({type: 'integer'})
     effectId: number
 
-    @ManyToOne(() => Character, (character) => character.effects)
+    @ManyToOne(() => Character, (character) => character.effects, { onDelete: 'CASCADE' })
     @JoinColumn({ name: 'characterId' })
     character: Character
 

@@ -20,6 +20,15 @@ export class RaceService extends BaseCrudService implements IRaceService {
         this._edgeRepository = dataSource.getRepository(Edge)
     }
 
+    async getAllWithEdges() {
+        const edges = await this._repository.find({
+            loadRelationIds: {
+                relations: ['edges']
+            }
+        });
+        return edges
+    }
+
     async giveEdges(id: number, edgesId: number[]): Promise<void> {
         await this._validator.isEdgeExist(edgesId)
 

@@ -38,11 +38,11 @@ const useEdgesStore = defineStore('edges', {
 
       const { effects, ...edgeData } = data;
 
-      if (effects.length) {
-        await this.giveEffects(token, edgeData.id, effects)
-      }
-
       const response = await edgesApi.createEdge(edgeData, token)
+
+      if (effects.length) {
+        await this.giveEffects(token, response.data.id, effects)
+      }
       
       console.log(response.data)
 
@@ -124,7 +124,19 @@ const useEdgesStore = defineStore('edges', {
       } else {
         console.warn(`Edge с id ${id} не найден в хранилище`);
       }
-    }
+    },
+
+    getEdgeById(id) {
+      console.log(`Привет из хранилища, получение эффекта ${id}`)
+      
+      const edge = this.edges.find(edge => edge.id === id);
+      
+      console.log(edge)
+      
+      console.log("Привет из хранилища", edge)
+
+      return edge
+    },
 
   },
 

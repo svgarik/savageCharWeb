@@ -125,9 +125,9 @@
         console.log(`Bonus ${bonusKey} updated to ${char.value[bonusKey]}`);
     };
 
-      const goBack = () => {
-          router.push({ name: 'skills' });
-      };
+    const goBack = () => {
+        router.push({ name: 'skills' });
+    };
 
 </script>
 

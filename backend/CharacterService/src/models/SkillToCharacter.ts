@@ -13,14 +13,14 @@ export class SkillToCharacter {
     @Column({type: 'integer', default: 0})
     bonus: number
 
-    @ManyToOne(() => Skill)
+    @ManyToOne(() => Skill, { onDelete: 'CASCADE' })
     @JoinColumn({ name: 'skillId' })
     skill: Skill
 
     @Column({type: 'integer'})
     skillId: number
 
-    @ManyToOne(() => Character, (character) => character.skills)
+    @ManyToOne(() => Character, (character) => character.skills, { onDelete: 'CASCADE' })
     @JoinColumn({ name: 'characterId' })
     character: Character
 

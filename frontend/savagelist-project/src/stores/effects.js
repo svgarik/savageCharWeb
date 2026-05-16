@@ -1,7 +1,6 @@
 
 import { defineStore } from 'pinia'
 import { effectsApi } from '@/api'
-import { conditionsApi } from '@/api'
 
 const useEffectsStore = defineStore('effects', {
   state: () => ({

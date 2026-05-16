@@ -20,14 +20,17 @@ export class ItemToCharacter {
     })
     status: ItemStatus
 
-    @ManyToOne(() => Item)
+    @Column({type: 'integer', default: 0})
+    quantity: number
+
+    @ManyToOne(() => Item, { onDelete: 'CASCADE' })
     @JoinColumn({ name: 'itemId' })
     item: Item
 
     @Column({type: 'integer'})
     itemId: number
 
-    @ManyToOne(() => Character, (character) => character.items)
+    @ManyToOne(() => Character, (character) => character.items, { onDelete: 'CASCADE' })
     @JoinColumn({ name: 'characterId' })
     character: Character
 

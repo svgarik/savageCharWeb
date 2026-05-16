@@ -27,7 +27,7 @@
     });
 
     const handleAddNewEdge = async (baseEdge) => {
-      console.log(`API Trigger: Добавление нового навыка ${baseEdge.description} (ID: ${baseEdge.id})`);
+      console.log(`API Trigger: Добавление новой черты ${baseEdge.description} (ID: ${baseEdge.id})`);
       charStore.giveEdge(baseEdge.id, token.value)
     };
 
@@ -38,11 +38,11 @@
 
     const handleDeleteEdge = async (edgeId) => {
         // 1. Спрашиваем подтверждение (опционально, но полезно)
-        if (!confirm('Вы уверены, что хотите удалить этот навык из листа персонажа?')) {
+        if (!confirm('Вы уверены, что хотите удалить эту черту из листа персонажа?')) {
             return;
         }
 
-        console.log(`API Trigger: Удаление навыка с ID ${edgeId}`);
+        console.log(`API Trigger: Удаление черты с ID ${edgeId}`);
         charStore.removeEdge(edgeId, token.value)
         if (selectedEdge.value?.id === edgeId) {
             selectedEdge.value = null;
@@ -113,7 +113,9 @@
   <BaseLayout>
     <div class="edges-page">
       
-      <button @click="goBack" class="back-btn">← К списку всех черт</button>
+      <button @click="goBack" class="back-btn">← К списку всех черт
+
+      </button>
 
       <div :class="['edges-layout', { 'is-split': selectedEdge }]">
           

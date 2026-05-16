@@ -20,13 +20,12 @@ export class ItemService extends BaseCrudService implements IItemService {
         this._effectRepository = dataSource.getRepository(Effect)
     }
 
-        async getAllWithEffects() {
+    async getAllWithEffects() {
         const effects = await this._repository.find({
             loadRelationIds: {
                 relations: ['effects']
             }
         });
-        console.log(effects)
         return effects
     }
 

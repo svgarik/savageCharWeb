@@ -15,6 +15,7 @@ import { Edge } from '../models/Edge';
 import { Skill } from '../models/Skill';
 import { EffectToCharacter } from '../models/EffectToCharacter';
 import { SkillToCharacter } from '../models/SkillToCharacter';
+import { EdgeToCharacter } from '../models/EdgeToCharacter';
 
 export class CharacterService implements ICharacterService
 {
@@ -27,6 +28,7 @@ export class CharacterService implements ICharacterService
     _skillRepository: Repository<ObjectLiteral>
     _effectToCharRepository: Repository<ObjectLiteral>
     _skillToCharRepository: Repository<ObjectLiteral>
+    _edgeToCharacterRepository: Repository<ObjectLiteral>
     _validator: ServicesValidator
     constructor()
     {
@@ -39,6 +41,7 @@ export class CharacterService implements ICharacterService
         this._skillRepository = dataSource.getRepository(Skill)
         this._effectToCharRepository = dataSource.getRepository(EffectToCharacter)
         this._skillToCharRepository = dataSource.getRepository(SkillToCharacter)
+        this._edgeToCharacterRepository = dataSource.getRepository(EdgeToCharacter)
         this._validator = new ServicesValidator()
     }
 
@@ -208,6 +211,22 @@ export class CharacterService implements ICharacterService
         await this._itemToCharRepository.save(charactersItem);
     }
 
+    async changeItemQuantity(ownerId: number, charId: number, itemId: number, quantity: number): Promise<void> {
+        const character = await this._characterRepository.findOneBy({ id:charId }) as Character
+        this._validator.isCharacterAvalible(ownerId, character)
+        
+        const charactersItem = await this._itemToCharRepository.findOneBy({ id:itemId }) as ItemToCharacter
+        console.log(itemId)
+        if (!charactersItem)
+        {
+            throw new HttpError(404, 'ItemByCharacter not found!');
+        }
+    
+        charactersItem.quantity = quantity
+
+        await this._itemToCharRepository.save(charactersItem);
+    }
+
     async giveEffects(ownerId: number, charId: number, effectsId: number[]): Promise<void> {
         const character = await this._characterRepository.findOneBy({ id:charId }) as Character
         this._validator.isCharacterAvalible(ownerId, character)
@@ -228,22 +247,24 @@ export class CharacterService implements ICharacterService
     }
 
     async giveEdges(ownerId: number, charId: number, edgesId: number[]): Promise<void> {
-        this._validator.isEdgeExist(edgesId)
+        this._validator.isEdgeExist(edgesId);
 
-        const character: Character = await this._characterRepository.findOne({ where : { id:charId }, relations: ['edges'] }) as Character
-        if (!character)
-        {
+        const character = await this._characterRepository.findOneBy({ id: charId }) as Character;
+        if (!character) {
             throw new HttpError(404, 'Character not found!');
         }
-        this._validator.isCharacterAvalible(ownerId, character)
-        
-        for (const id of edgesId)
-        {
-            const edge = await this._edgeRepository.findOneBy({id}) as Edge
-            character.edges.push(edge)
-        }
 
-        await this._characterRepository.save(character)
+        this._validator.isCharacterAvalible(ownerId, character);
+        
+        for (const id of edgesId) {
+            const edgeCharacter = this._edgeToCharacterRepository.create({
+                edgeId: id,
+                characterId: charId,
+                active: true
+            }) as EdgeToCharacter;
+
+            await this._edgeToCharacterRepository.save(edgeCharacter);
+        }
     }
 
     async giveSkills(ownerId: number, charId: number, skillsId: number[]): Promise<void> {

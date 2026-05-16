@@ -7,6 +7,12 @@
   import EffectForm from '@/components/effects/EffectForm.vue';
   import useEffectsStore from '@/stores/effects';
   import useUserStore from '@/stores/user';
+  import { useRouter } from 'vue-router';
+  import { useCurrentCharacterStore } from '@/stores/currentCharacter';
+
+  const router = useRouter();
+
+  const currentCharacterStore = useCurrentCharacterStore();
 
   const userStore = useUserStore()
   const { token } = storeToRefs(userStore)
@@ -71,6 +77,10 @@
   onMounted(async () => {
     await effectsStore.getEffects(token.value);
   });
+
+  const goToChar = () => {
+    router.push({ name: 'character-effects', params: { id: currentCharacterStore.character.id } });
+  };
 </script>
 
 <template>
@@ -81,6 +91,7 @@
         <!-- ЛЕВАЯ КОЛОНКА: Список и поиск -->
         <div class="effects-list-container">
           <div class="list-header">
+            <button v-if="currentCharacterStore.selectedId" @click="goToChar" class="back-btn">← К списку эффектов персонажа</button>
             <h1>Эффекты</h1>
             
             <div class="search-wrapper">
@@ -228,5 +239,15 @@
       color: #999;
       font-style: italic;
       margin-top: 20px;
+    }
+
+    .back-btn {
+      background: none;
+      border: none;
+      color: #666;
+      cursor: pointer;
+      font-size: 0.9rem;
+      padding: 5px 0;
+      transition: 0.2s;
     }
 </style>

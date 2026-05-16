@@ -7,11 +7,16 @@
   import ItemForm from '@/components/items/ItemForm.vue';
   import useItemsStore from '@/stores/items';
   import useUserStore from '@/stores/user';
+  import { useCurrentCharacterStore } from '@/stores/currentCharacter';
+  import { useRouter } from 'vue-router';
+
+  const router = useRouter();
 
   const userStore = useUserStore()
   const { token } = storeToRefs(userStore)
 
   const itemsStore = useItemsStore();
+  const currentCharacterStore = useCurrentCharacterStore();
 
   const selectedItem = ref(null);
   const isCreating = ref(false);
@@ -88,6 +93,10 @@
   onMounted(async () => {
     await itemsStore.getItems(token.value);
   });
+
+  const goToChar = () => {
+    router.push({ name: 'character-items', params: { id: currentCharacterStore.character.id } });
+  };
 </script>
 
 <template>
@@ -98,6 +107,7 @@
         <!-- ЛЕВАЯ КОЛОНКА: Список и поиск -->
         <div class="items-list-container">
           <div class="list-header">
+            <button v-if="currentCharacterStore.selectedId" @click="goToChar" class="back-btn">← К списку предметов персонажа</button>
             <h1>Предметы</h1>
             
             <div class="search-wrapper">
@@ -250,5 +260,15 @@
       color: #999;
       font-style: italic;
       margin-top: 20px;
+    }
+
+    .back-btn {
+      background: none;
+      border: none;
+      color: #666;
+      cursor: pointer;
+      font-size: 0.9rem;
+      padding: 5px 0;
+      transition: 0.2s;
     }
 </style>
