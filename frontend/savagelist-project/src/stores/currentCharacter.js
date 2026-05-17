@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { charactersApi } from '@/api'
+import { charactersApi, skillsApi } from '@/api'
 
 export const useCurrentCharacterStore = defineStore('character', {
   state: () => ({
@@ -36,81 +36,179 @@ export const useCurrentCharacterStore = defineStore('character', {
       return response.data
     },
 
-    updateSkillLevel(id, level) {
+    async updateCharacter(data, token) {
+      if (!this.character) return;
+      await charactersApi.updateCharacter(this.character.id, data, token)
+      const response = await charactersApi.getCharacter(this.character.id, token)
+      this.character = response.data
+    },
+
+    async updateCharacterAdvances(characterId, advancesArray, token) {
+      console.log(`[API Stub] Сохранение истории повышений для чара ${characterId}`, advancesArray);
+
+      try {
+        const response = await charactersApi.updateCharacterAdvances(this.character.id, advancesArray, token)
+        if (this.character && this.character.id === characterId) {
+          this.character.advances = response.data;
+        }
+        console.log(`История повышений для персонажа ${characterId} успешно обновлена!`);
+      } catch (error) {
+        console.error('Ошибка при обновлении истории повышений:', error);
+      }
+    },
+
+    async updateSkillLevel(id, level, token) {
       if (!this.character) return;
   
       const skill = this.character.skills.find(s => s.id === id);
+      const previousValue = skill.level
+      
       if (skill) {
         skill.level = level;
+        try {
+          await charactersApi.setSkillLevel(id, level, token)
+        } catch (error) {
+          skill.level = previousValue;
+        }
+
       } else {
         console.warn(`Навык с id ${id} не найден`);
       }
     },
 
-    updateSkillBonus(id, delta) {
+    async updateSkillBonus(id, delta, token) {
       if (!this.character) return;
   
       const skill = this.character.skills.find(s => s.id === id);
+      const previousValue = skill.bonus
+
       if (skill) {
         skill.bonus += delta;
+        try {
+          await charactersApi.setSkillBonus(id, skill.bonus, token)
+        } catch (error) {
+          console.log(error)
+          skill.bonus = previousValue;
+        }
       } else {
         console.warn(`Навык с id ${id} не найден`);
       }      
     },
     
-    updateAttrValue(attrKey, newVal) {
+    async updateAttrValue(attrKey, newVal, token) {
       if (!this.character) return;
+      const previousValue = this.character[attrKey]
       this.character[attrKey] = newVal;
+      try {
+        await charactersApi.updateCharacter(
+        this.character.id,
+        {
+          [attrKey]: newVal
+        }, token)
+      } catch (error) {
+        this.character[attrKey] = previousValue;
+      }
     },
 
-    updateAttrBonus(bonusKey, delta) {
+    async updateAttrBonus(bonusKey, delta, token) {
       if (!this.character) return;
+      const previousValue = this.character[bonusKey]
       this.character[bonusKey] += delta;
+      try {
+        await charactersApi.updateCharacter(
+        this.character.id,
+        {
+          [bonusKey]: this.character[bonusKey]
+        }, token)
+      } catch (error) {
+        this.character[bonusKey] = previousValue;
+      }
     },
 
-    giveSkill(id, token) {
+    async giveSkill(id, token) {
       if (!this.character) return;
-      const skill = {
-          id: Date.now(),
-          skillId: id,
-          characterId: this.character.id,
-          level: 4,
-          bonus: 0
-        }
-      this.character.skills.push(skill)
 
-      return skill
+      try {
+        const response = await charactersApi.giveSkills(this.character.id, [id], token)
+        const skill = response.data[0]
+        this.character.skills.push(skill)
+        return skill
+      } catch (error) {
+        console.log(`Ошибка при добавлении скилла ${id}`)
+      }
     },
 
-    removeSkill(id, token) {
+    async removeSkill(id, token) {
         const skillIndex = this.character.skills.findIndex(s => s.id === id);
+        const skill = this.character.skills[skillIndex]
 
         if (skillIndex !== -1) {
             this.character.skills.splice(skillIndex, 1);
-          
-            // 5. Вызываем метод API через стор
-            // await charStore.removeSkill(skillId);
+            try {
+              await charactersApi.deleteSkills([id], token)
+            } catch (error) {
+              this.character.skills.push(skill)
+            }
         }
     },
 
-    updateValue(field, delta, token) {
+    async updateValue(field, delta, token) {
       if (!this.character) return;
-      this.character[field] += delta
+      
+      const previousValue =  this.character[field]
+      this.character[field] += delta;
+      try {
+        await charactersApi.updateCharacter(
+        this.character.id,
+        {
+          [field]: this.character[field]
+        }, token)
+      } catch (error) {
+        console.log(`Ошибка при обновлении поля ${field}`)
+        console.log(error)
+        this.character[field] = previousValue;
+      }
     },
 
-    updateShaken(token) {
+    async updateShaken(token) {
       if (!this.character) return;
-      this.character.shaken = ! this.character.shaken
+      this.character.isShaken = !this.character.isShaken
+      try {
+        await charactersApi.updateCharacter(
+        this.character.id,
+        {
+          isShaken: this.character.isShaken
+        }, token)
+      } catch (error) {
+        console.log(`Ошибка при обновлении поля isShaken`)
+        console.log(error)
+        this.character.isShaken = !this.character.isShaken
+      }
     },
 
-    updateCondition(field, delta, maxField, token) {
+    async updateCondition(field, delta, maxField, token) {
       if (!this.character) return;
       const current = this.character[field]
       const max = this.character[maxField]
       
       const newValue = current + delta;
       if (newValue >= 0 && newValue <= max) {
+
+        const previousValue =  this.character[field]
         this.character[field] = newValue;
+
+        try {
+          await charactersApi.updateCharacter(
+          this.character.id,
+          {
+            [field]: this.character[field]
+          }, token)
+        } catch (error) {
+          console.log(`Ошибка при обновлении поля ${field}`)
+          console.log(error)
+          this.character[field] = previousValue;
+        }
+
       }
     },
 

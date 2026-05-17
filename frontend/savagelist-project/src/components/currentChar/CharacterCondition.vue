@@ -47,13 +47,13 @@ const toggleShaken = () => {
         </div>
       </div>
 
-      <div class="shaken-toggle" :class="{ 'is-shaken': char.shaken }" @click="toggleShaken">
+      <div class="shaken-toggle" :class="{ 'is-shaken': char.isShaken }" @click="toggleShaken">
         <div class="checkbox-custom">
-          <span v-if="char.shaken">⚡</span>
+          <span v-if="char.isShaken">⚡</span>
         </div>
         <div class="shaken-text">
           <span class="shaken-title">В шоке (Shaken)</span>
-          <small>{{ char.shaken ? 'Персонаж дезориентирован' : 'Действует нормально' }}</small>
+          <small>{{ char.isShaken ? 'Персонаж дезориентирован' : 'Действует нормально' }}</small>
         </div>
       </div>
 

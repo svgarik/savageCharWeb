@@ -1,50 +1,105 @@
 <script setup>
-  import { onMounted, computed, ref, watch } from 'vue';
-  import { useRouter } from 'vue-router';
-  import { storeToRefs } from 'pinia';
-  import { useCurrentCharacterStore } from '@/stores/currentCharacter';
-  import useUserStore from '@/stores/user';
+    import { onMounted, computed, ref, watch } from 'vue';
+    import { useRouter } from 'vue-router';
+    import { storeToRefs } from 'pinia';
+    import { useCurrentCharacterStore } from '@/stores/currentCharacter';
+    import useUserStore from '@/stores/user';
+    import useRacesStore from '@/stores/races';
 
-  const router = useRouter();
-  const charStore = useCurrentCharacterStore();
+    const router = useRouter();
+    const charStore = useCurrentCharacterStore();
 
-  const userStore = useUserStore()
-  const { token } = storeToRefs(userStore)
+    const userStore = useUserStore()
+    const { token } = storeToRefs(userStore)
 
-  // При монтировании загружаем данные
-  onMounted(() => {
-    console.log("Данные к сохранению:", token.value);
-    charStore.fetchCharacter(token.value);
-  });
+    const racesStore = useRacesStore();
 
-  const char = computed(() => charStore.character);
+    // При монтировании загружаем данные
 
-  const advances = computed(() => {
-      if (!char.value) return [];
-      return Array.from({ length: char.value.advance || 0 }, (_, i) => i + 1);
-  });
+    onMounted(async () => {
+        await charStore.fetchCharacter(token.value);
+        if (racesStore.races.length === 0) {
+            await racesStore.getRaces(token.value);
+        }
+    });
 
-  // АВТО-РАНГ: Следим за уровнем и меняем ранг (SWADE 4th Edition)
-  watch(() => char.value?.advance, (newLevel) => {
-    if (newLevel === undefined || !char.value) return;
+    const char = computed(() => charStore.character);
 
-    if (newLevel >= 16) char.value.rank = 'legendary';
-    else if (newLevel >= 12) char.value.rank = 'heroic';
-    else if (newLevel >= 8) char.value.rank = 'veteran';
-    else if (newLevel >= 4) char.value.rank = 'seasoned';
-    else char.value.rank = 'novice';
-  });
+    const advanceNotes = ref({});
 
-  // МЕТОД ВОЗВРАТА
-  const goBack = () => {
-      charStore.clearCharacter(); // Очищаем стор
-      router.push({ name: 'characters' });
-  };
+    watch(() => char.value, (newChar) => {
+        if (!newChar) return;
+        
+        const notesMap = {};
+        const backendNotes = newChar.advances || [];
+        
+        // Перебираем уровни от 1 до текущего advance персонажа
+        for (let i = 1; i <= (newChar.advance || 0); i++) {
+            // Ищем запись для конкретного номера повышения
+            const found = backendNotes.find(n => n.advanceNumber === i);
+            notesMap[i] = found ? found.note : '';
+        }
+        
+        advanceNotes.value = notesMap;
+    }, { immediate: true, deep: true });
 
-  const saveChanges = () => {
-      console.log("Данные к сохранению:", char.value);
-      // Здесь будет вызов charStore.updateCharacter(char.value)
-  };
+    const advances = computed(() => {
+        if (!char.value) return [];
+        return Array.from({ length: char.value.advance || 0 }, (_, i) => i + 1);
+    });
+
+    // АВТО-РАНГ: Следим за уровнем и меняем ранг (SWADE 4th Edition)
+    watch(() => char.value?.advance, (newLevel) => {
+        if (newLevel === undefined || !char.value) return;
+
+        if (newLevel >= 16) char.value.rank = 'legendary';
+        else if (newLevel >= 12) char.value.rank = 'heroic';
+        else if (newLevel >= 8) char.value.rank = 'veteran';
+        else if (newLevel >= 4) char.value.rank = 'seasoned';
+        else char.value.rank = 'novice';
+    });
+
+    // МЕТОД ВОЗВРАТА
+    const goBack = () => {
+        charStore.clearCharacter(); // Очищаем стор
+        router.push({ name: 'characters' });
+    };
+
+    const saveChanges = async () => {
+        if (!char.value) return;
+
+        const updateData = {
+            name: char.value.name,
+            isWildCard: char.value.isWildCard,
+            advance: char.value.advance,
+            weight: char.value.weight,
+            
+            // Передаем обновленное имя расы
+            race: char.value.race?.id || null,
+            
+            // Собираем блок описания, безопасно подмешивая новые значения
+            description: {
+                ...(char.value.description || {}),
+                gender: char.value.description?.gender || '',
+                age: char.value.description?.age || '',
+                height: char.value.description?.height || 0,
+                background: char.value.description?.background || '',
+                notes: char.value.description?.notes || ''
+            }
+        };
+
+        const advancesPayload = Object.entries(advanceNotes.value).map(([num, text]) => ({
+            advanceNumber: Number(num),
+            note: text
+        }));
+
+        console.log("1. Основные данные:", updateData);
+        console.log("2. Отдельный пакет истории повышений:", advancesPayload);
+        
+        // Вызываем два метода стора последовательно
+        await charStore.updateCharacter(updateData, token.value);
+        await charStore.updateCharacterAdvances(char.value.id, advancesPayload, token.value);
+    };
 </script>
 
 <template>
@@ -69,7 +124,16 @@
                 <div class="row">
                     <div class="field-group">
                         <label>Раса</label>
-                        <input v-model="(char.race ??= { name: '' }).name" type="text" placeholder="Нет расы">
+                        <select v-model="(char.race ??= { id: null }).id">
+                            <option :value="null">Без расы</option>
+                            <option 
+                                v-for="race in racesStore.races" 
+                                :key="race.id" 
+                                :value="race.id"
+                            >
+                                {{ race.name }}
+                            </option>
+                        </select>
                     </div>
                     <div class="field-group checkbox-group">
                         <label>Дикая карта</label>
@@ -127,7 +191,12 @@
             <div class="advances-list">
                 <div v-for="idx in advances" :key="idx" class="advance-item">
                     <span>#{{ idx }}</span>
-                    <input type="text" placeholder="Что было взято на этом уровне?">
+                    
+                    <input 
+                        v-model="advanceNotes[idx]" 
+                        type="text" 
+                        placeholder="Что было взято на этом уровне?"
+                    >
                 </div>
             </div>
         </section>

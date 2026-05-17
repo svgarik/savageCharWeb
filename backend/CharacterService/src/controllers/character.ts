@@ -23,6 +23,7 @@ import { UpdateCharacterDto } from '../dtos/updateCharacterDto';
 import { ItemStatus } from '../models/ItemToCharacter';
 import { ChangeItemStatusDto } from '../dtos/changeItemStatusDto';
 import { EffectType } from '../models/Effect';
+import { UpdateCharacterAdvanceDto } from '../dtos/updateCharacterAdvanceDto';
 
 
 @Controller('/characters')
@@ -74,6 +75,17 @@ export class CharacterController{
     {
         console.log('Request body:', character);
         return await this._service.updateCharacter(request.userId, id, character)
+    }
+
+    @UseBefore(authMiddleware)
+    @Patch("/advances/:id")
+    async updateCharacterAdvances(
+        @Req() request: RequestWithUserId, 
+        @Param('id') id: number, 
+        @Body() advances: UpdateCharacterAdvanceDto[]
+    ) {
+        console.log(`Request body (advances) for character ${id}:`, advances);
+        return await this._service.updateCharacterAdvances(request.userId, id, advances);
     }
 
     @UseBefore(authMiddleware)
@@ -155,8 +167,7 @@ export class CharacterController{
     @Post("/:charId/skills")
     async giveSkills(@Req() request: RequestWithUserId, @Param('charId') charId: number, @Body() skills: number[])
     {
-        await this._service.giveSkills(request.userId, charId, skills)
-        return {"message": "Successfully"}
+        return await this._service.giveSkills(request.userId, charId, skills)
     }
 
     @UseBefore(authMiddleware)

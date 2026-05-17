@@ -16,6 +16,8 @@ import { Skill } from '../models/Skill';
 import { EffectToCharacter } from '../models/EffectToCharacter';
 import { SkillToCharacter } from '../models/SkillToCharacter';
 import { EdgeToCharacter } from '../models/EdgeToCharacter';
+import { CharacterAdvance } from '../models/CharacterAdvance';
+import { UpdateCharacterAdvanceDto } from '../dtos/updateCharacterAdvanceDto';
 
 export class CharacterService implements ICharacterService
 {
@@ -29,6 +31,7 @@ export class CharacterService implements ICharacterService
     _effectToCharRepository: Repository<ObjectLiteral>
     _skillToCharRepository: Repository<ObjectLiteral>
     _edgeToCharacterRepository: Repository<ObjectLiteral>
+    _advanceRepository: Repository<ObjectLiteral>;
     _validator: ServicesValidator
     constructor()
     {
@@ -42,6 +45,7 @@ export class CharacterService implements ICharacterService
         this._effectToCharRepository = dataSource.getRepository(EffectToCharacter)
         this._skillToCharRepository = dataSource.getRepository(SkillToCharacter)
         this._edgeToCharacterRepository = dataSource.getRepository(EdgeToCharacter)
+        this._advanceRepository = dataSource.getRepository(CharacterAdvance);
         this._validator = new ServicesValidator()
     }
 
@@ -72,7 +76,8 @@ export class CharacterService implements ICharacterService
                 effects: true,
                 items: true,
                 race: true,
-                edges: true
+                edges: true,
+                advances: true,
             },
             loadRelationIds: {
                 relations: [
@@ -130,6 +135,34 @@ export class CharacterService implements ICharacterService
         }
 
         return await this._characterRepository.save(updatingCharacter);
+    }
+
+    async updateCharacterAdvances(ownerId: number, characterId: number, advancesData: UpdateCharacterAdvanceDto[]) {
+        const updatingCharacter = await this._characterRepository.findOne({
+            where: { id: characterId },
+          }) as Character
+
+        if (!updatingCharacter)
+        {
+            throw new HttpError(404, 'Character not found!')
+        }
+        this._validator.isCharacterAvalible(ownerId, updatingCharacter)
+
+        await this._advanceRepository.delete({ characterId: characterId });
+
+        if (!advancesData || advancesData.length === 0) {
+            return { message: "История повышений очищена" };
+        }
+
+        const newAdvances = advancesData.map(data => {
+            return this._advanceRepository.create({
+                characterId: characterId,
+                advanceNumber: data.advanceNumber,
+                note: data.note || ''
+            });
+        });
+
+        return await this._advanceRepository.save(newAdvances);
     }
 
     async deleteCharacter(ownerId: number, id: number): Promise<ObjectLiteral> {
@@ -267,9 +300,11 @@ export class CharacterService implements ICharacterService
         }
     }
 
-    async giveSkills(ownerId: number, charId: number, skillsId: number[]): Promise<void> {
+    async giveSkills(ownerId: number, charId: number, skillsId: number[]): Promise<SkillToCharacter[]> {
         const character = await this._characterRepository.findOneBy({ id:charId }) as Character
         this._validator.isCharacterAvalible(ownerId, character)
+        
+        const result: SkillToCharacter[] = [];
 
         for (const id of skillsId)
             {
@@ -279,8 +314,12 @@ export class CharacterService implements ICharacterService
                         characterId: charId
                     }
                 ) as SkillToCharacter
-                await this._skillToCharRepository.save(skillsCharacter)
+                const savedSkillToChar = await this._skillToCharRepository.save(skillsCharacter)
+                
+                result.push(savedSkillToChar);
             }
+
+        return result
     }
 
     async upSkill(ownerId: number, skillToCharId: number, level: number): Promise<void> {

@@ -6,6 +6,7 @@ import { Edge } from "./Edge";
 import { ItemToCharacter } from "./ItemToCharacter";
 import { EffectToCharacter } from "./EffectToCharacter";
 import { EdgeToCharacter } from "./EdgeToCharacter";
+import { CharacterAdvance } from "./CharacterAdvance";
 
 export enum CharacterRank {
     NOVICE = 'novice',
@@ -76,11 +77,11 @@ export class Character {
     run: number
 
     // Защита
-    @Column({type: 'integer', default: 2})
+    @Column({type: 'integer', default: 0})
     parry: number
 
     // Стойкость
-    @Column({type: 'integer', default: 4})
+    @Column({type: 'integer', default: 0})
     toughness: number
 
     // Броня
@@ -159,4 +160,7 @@ export class Character {
 
     @OneToMany(() => EffectToCharacter, effect => effect.character)
     effects: EffectToCharacter[]
+
+    @OneToMany(() => CharacterAdvance, (advance) => advance.character)
+    advances: CharacterAdvance[];
 }

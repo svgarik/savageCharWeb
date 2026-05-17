@@ -1,42 +1,84 @@
 <script setup>
-import { computed } from 'vue';
-import { useCurrentCharacterStore } from '@/stores/currentCharacter';
-import useUserStore from '@/stores/user';
+  import { computed } from 'vue';
+  import { useCurrentCharacterStore } from '@/stores/currentCharacter';
+  import useUserStore from '@/stores/user';
   import { storeToRefs } from 'pinia';
+  import useSkillsStore from '@/stores/skills';
 
-const charStore = useCurrentCharacterStore();
-const char = computed(() => charStore.character);
+  const charStore = useCurrentCharacterStore();
+  const char = computed(() => charStore.character);
+  
 
   const userStore = useUserStore()
   const { token } = storeToRefs(userStore)
 
-// Вычисление и форматирование кости Бега (Run)
-const formattedRun = computed(() => {
-  const rawRun = char.value?.run || 0;
-  
-  if (rawRun < 4) {
-    const bonus = Math.floor((rawRun - 4) / 2); // 2 к 1 вниз
-    return `d4${bonus < 0 ? bonus : ''}`;
-  }
-  if (rawRun > 12) {
-    const bonus = Math.floor((rawRun - 12) / 2); // 2 к 1 вверх
-    return `d12+${bonus}`;
-  }
-  // Если между 4 и 12 (включая d5) — пишем как есть
-  return `d${rawRun}`;
-});
+  const skillsStore = useSkillsStore();
 
-// Итоговая стойкость: Сумма (Броня)
-const displayToughness = computed(() => {
-  const t = char.value?.toughness || 0;
-  const a = char.value?.armor || 0;
-  return `${t + a} (${a})`;
-});
+  // Вычисление и форматирование кости Бега (Run)
+  const formattedRun = computed(() => {
+    const rawRun = char.value?.run || 0;
+    
+    if (rawRun < 4) {
+      const bonus = Math.floor((rawRun - 4) / 2); // 2 к 1 вниз
+      return `d4${bonus < 0 ? bonus : ''}`;
+    }
+    if (rawRun > 12) {
+      const bonus = Math.floor((rawRun - 12) / 2); // 2 к 1 вверх
+      return `d12+${bonus}`;
+    }
+    // Если между 4 и 12 (включая d5) — пишем как есть
+    return `d${rawRun}`;
+  });
 
-// Методы прямого изменения базовых значений в сторе
-const updateValue = (field, delta) => {
-    charStore.updateValue(field, delta, token.value)
-};
+  // Итоговая Защита (Parry): 2 + (Драка / 2) + Прибавка из БД
+  const displayParry = computed(() => {
+    if (!char.value) return 2;
+
+    const globalFightingSkills = skillsStore.skills?.filter(s => 
+      s.name?.toLowerCase() === 'драка'
+    ) || [];
+    const fightingIds = globalFightingSkills.map(s => s.id);
+
+    // 2. Фильтруем навыки персонажа, сверяясь по skillId
+    const fightingSkills = char.value.skills?.filter(s => 
+      fightingIds.includes(s.skillId)
+    ) || [];
+
+    // Считаем чистый вклад от самого навыка в Защиту
+    const maxFightingContribution = fightingSkills.length > 0 
+      ? Math.max(...fightingSkills.map(s => {
+          const dieValue = s.value || s.level || 0;
+          const bonusValue = s.bonus || s.modifier || 0;
+          
+          return Math.floor(dieValue / 2) + Math.floor(bonusValue / 2);
+        }))
+      : 0;
+
+    // Итоговое значение: База (2) + Вклад навыка + Глобальный модификатор персонажа из БД
+    return 2 + maxFightingContribution + (char.value.parry || 0);
+  });
+
+  // Итоговая стойкость: Сумма (Броня)
+  const displayToughness = computed(() => {
+    if (!char.value) return '0 (0)';
+
+    const vigor = char.value.vigor || 4; 
+    const vigorBonus = char.value.vigorBonus || 0; 
+    
+    // Базовая стойкость: 2 + половина кости Выносливости
+    const baseToughness = 2 + Math.floor(vigor / 2) + Math.floor(vigorBonus / 2);
+    
+    const dbBonus = char.value.toughness || 0;
+    const armor = char.value.armor || 0;
+    
+    const totalToughness = baseToughness + dbBonus + armor;
+    return `${totalToughness} (${armor})`;
+  });
+
+  // Методы прямого изменения базовых значений в сторе
+  const updateValue = (field, delta) => {
+      charStore.updateValue(field, delta, token.value)
+  };
 </script>
 
 <template>
@@ -66,7 +108,7 @@ const updateValue = (field, delta) => {
         <span class="stat-label">Защита (Parry)</span>
         <div class="stat-value-container">
           <button @click="updateValue('parry', -1)">−</button>
-          <span class="stat-number">{{ char.parry }}</span>
+          <span class="stat-number">{{ displayParry }}</span>
           <button @click="updateValue('parry', 1)">+</button>
         </div>
       </div>

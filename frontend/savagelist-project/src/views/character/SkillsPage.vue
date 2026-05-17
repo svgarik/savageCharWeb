@@ -91,14 +91,14 @@
     // 4. Заглушки для API
     const updateSkillLevel = async (skill, newValue) => {
         console.log(`API Trigger: Навык ${skill.id} теперь ${newValue}`);
-        charStore.updateSkillLevel(skill.id, newValue)
-        // Тут твой запрос к бэку
+        charStore.updateSkillLevel(skill.id, newValue, token.value)
     };
 
     const updateSkillBonus = async (skill, delta) => {
+        console.log(skill)
         const newBonus = skill.bonus + delta;
         console.log(`API Trigger: Изменение бонуса навыка ${skill.id} на ${newBonus}`);
-        charStore.updateSkillBonus(skill.id, delta)
+        charStore.updateSkillBonus(skill.id, delta, token.value)
     };
 
     onMounted(async () => {
@@ -117,11 +117,11 @@
 
     const updateAttrValue = (attrKey, newVal) => {
         console.log(`Attribute ${attrKey} updated to ${newVal}`);
-        charStore.updateAttrValue(attrKey, newVal)
+        charStore.updateAttrValue(attrKey, newVal, token.value)
     };
 
     const updateAttrBonus = (bonusKey, delta) => {
-        charStore.updateAttrBonus(bonusKey, delta)
+        charStore.updateAttrBonus(bonusKey, delta, token.value)
         console.log(`Bonus ${bonusKey} updated to ${char.value[bonusKey]}`);
     };
 

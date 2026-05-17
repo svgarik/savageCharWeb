@@ -8,7 +8,7 @@
     isAttribute: Boolean
   });
 
-  const emit = defineEmits(['select', 'updateLevel', 'incBonus', 'decBonus']);
+  const emit = defineEmits(['select', 'delete', 'updateLevel', 'incBonus', 'decBonus']);
 
     const effectiveDie = computed(() => {
       if (props.level < 4) return 4;
