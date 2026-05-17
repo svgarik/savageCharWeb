@@ -37,9 +37,9 @@
                 disabled: false 
             },
             { 
-                label: 'Расы', 
-                to: { name: 'races' }, 
-                disabled: character ? true : false
+                label: character ? 'Броски' : 'Расы', 
+                to: character ? { name: 'character-rolls', params: { id: charId } } : { name: 'races' }, 
+                disabled: false
             },
         ];
     });

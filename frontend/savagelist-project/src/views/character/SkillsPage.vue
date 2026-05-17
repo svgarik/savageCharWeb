@@ -255,7 +255,6 @@
             :alreadySelectedIds="existingSkillIds"
             placeholder="Введите название навыка..."
             label="+ Изучить новый навык"
-            allow-repeat
             @select="handleAddNewSkill"
           >
             <template #item="{ item }">

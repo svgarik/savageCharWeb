@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import express, { Request, Response } from "express"
 import dataSource from "./config/data-source"
+import cors from 'cors';
 
 import swaggerUi from 'swagger-ui-express';
 
@@ -19,6 +20,7 @@ dataSource
 // create and setup express app
 let app = express()
 app.use(express.json())
+app.use(cors());
 
 const options = {
     routePrefix: "/chat/api",

@@ -68,6 +68,11 @@ const router = createRouter({
       path: '/characters/:id/effects',
       name: 'character-effects',
       component: () => import('../views/character/EffectsPage.vue')
+    },
+    {
+      path: '/characters/:id/rolls',
+      name: 'character-rolls',
+      component: () => import('../views/character/RollsHistoryView.vue')
     }
   ]
 })

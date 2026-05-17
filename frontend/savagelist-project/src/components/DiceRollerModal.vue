@@ -1,6 +1,14 @@
 <script setup>
     import { ref } from 'vue';
 
+    import { useCurrentCharacterStore } from '@/stores/currentCharacter';
+    import useRollsStore from '@/stores/rolls';
+    import useUserStore from '@/stores/user';
+
+    const charStore = useCurrentCharacterStore();
+    const userStore = useUserStore();
+    const rollsStore = useRollsStore();
+
     const props = defineProps({
         title: { type: String, default: 'Бросок куборов' },
         initialDie: { type: [String, Number], default: 6 },
@@ -38,38 +46,58 @@
     return { total, rolls };
     };
 
-    const handleRoll = () => {
-    const traitResult = rollExplodingDie(dieSides.value);
-    
-    let wildResult = null;
-    let finalDieValue = traitResult.total;
-    let usedWild = false;
+    const handleRoll = async () => {
+        const traitResult = rollExplodingDie(dieSides.value);
+        
+        let wildResult = null;
+        let finalDieValue = traitResult.total;
+        let usedWild = false;
 
-    if (includeWildDie.value) {
-        wildResult = rollExplodingDie(wildDieSides.value);
-        if (wildResult.total > traitResult.total) {
-        finalDieValue = wildResult.total;
-        usedWild = true;
+        if (includeWildDie.value) {
+            wildResult = rollExplodingDie(wildDieSides.value);
+            if (wildResult.total > traitResult.total) {
+            finalDieValue = wildResult.total;
+            usedWild = true;
+            }
         }
-    }
 
-    const finalTotal = finalDieValue + bonus.value;
+        const finalTotal = finalDieValue + bonus.value;
 
-    let evaluation = 'Провал ❌';
-    if (finalTotal >= 4) {
-        const raises = Math.floor((finalTotal - 4) / 4);
-        evaluation = raises > 0 ? `Успех с ${raises} под.¹м(ами) ⚡` : 'Успех! 🎉';
-    }
+        let evaluation = 'Провал ❌';
+        if (finalTotal >= 4) {
+            const raises = Math.floor((finalTotal - 4) / 4);
+            evaluation = raises > 0 ? `Успех Подъёмов: ${raises} ⚡` : 'Успех! 🎉';
+        }
 
-    rollDetails.value = {
-        traitRolls: traitResult.rolls,
-        traitTotal: traitResult.total,
-        wildRolls: wildResult?.rolls || [],
-        wildTotal: wildResult?.total || 0,
-        usedWild,
-        finalTotal,
-        evaluation
-    };
+        rollDetails.value = {
+            traitRolls: traitResult.rolls,
+            traitTotal: traitResult.total,
+            wildRolls: wildResult?.rolls || [],
+            wildTotal: wildResult?.total || 0,
+            usedWild,
+            finalTotal,
+            evaluation
+        };
+
+        // Отправляем данные на сервер, если у нас есть токен и персонаж
+        if (userStore.token && charStore.character) {
+            const payload = {
+            // Суммируем результат куба + бонус, либо шлем чистый результат (в зависимости от требований твоего бэка)
+            // Обычно шлют итоговое число со взрывами и модификатором:
+                diceResult: traitResult.total + bonus.value, 
+                WildDiceResult: includeWildDie.value ? (wildResult.total + bonus.value) : null,
+                ability: props.title.replace('Бросок: ', '').replace('🎲', '').trim(),
+                authorId: userStore.user?.id || 1, // Или откуда берется текущий ID юзера
+                characterId: charStore.character.id
+            };
+            
+            try {
+            await rollsStore.createRoll(payload, userStore.token);
+            console.log('Бросок успешно сохранен на сервере!');
+            } catch (err) {
+            console.error('Ошибка сохранения броска:', err);
+            }
+        }
     };
 </script>
 
