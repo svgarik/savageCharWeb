@@ -13,6 +13,10 @@ export class SkillToCharacter {
     @Type(() => Number)
     level!: number
 
+    @IsNumber()
+    @Type(() => Number)
+    bonus!: number
+
     @ValidateNested()
     @Type(() => Skill)
     skill!: Skill

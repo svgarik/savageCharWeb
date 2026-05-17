@@ -41,25 +41,45 @@ export class Character {
     @Type(() => Number)
     agility!: number
 
+    @IsNumber()
+    @Type(() => Number)
+    agilityBonus!: number
+
     // Смекалка
     @IsNumber()
     @Type(() => Number)
     smarts!: number
+
+    @IsNumber()
+    @Type(() => Number)
+    smartsBonus!: number
     
     // Характер
     @IsNumber()
     @Type(() => Number)
     spirit!: number
 
+    @IsNumber()
+    @Type(() => Number)
+    spiritBonus!: number
+
     // Сила
     @IsNumber()
     @Type(() => Number)
     strenght!: number
 
+    @IsNumber()
+    @Type(() => Number)
+    strenghtBonus!: number
+
     // Выносливость
     @IsNumber()
     @Type(() => Number)
     vigor!: number
+
+    @IsNumber()
+    @Type(() => Number)
+    vigorBonus!: number
 
     // Саб статы!:
 

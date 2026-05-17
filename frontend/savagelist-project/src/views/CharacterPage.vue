@@ -222,33 +222,33 @@
       margin-top: 20px;
     }
     /* Строка персонажа */
-.character-entry {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
-  transition: transform 0.2s;
-}
+    .character-entry {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      transition: transform 0.2s;
+    }
 
-.character-main-info {
-  flex: 1; /* Занимает всё свободное место */
-}
+    .character-main-info {
+      flex: 1; /* Занимает всё свободное место */
+    }
 
-.delete-row-btn {
-  background: none;
-  border: none;
-  font-size: 1.2rem;
-  cursor: pointer;
-  opacity: 0.4;
-  transition: all 0.2s;
-  padding: 10px;
-}
+    .delete-row-btn {
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      opacity: 0.4;
+      transition: all 0.2s;
+      padding: 10px;
+    }
 
-.delete-row-btn:hover {
-  opacity: 1;
-  transform: scale(1.2);
-  filter: drop-shadow(0 0 5px rgba(255,0,0,0.2));
-}
+    .delete-row-btn:hover {
+      opacity: 1;
+      transform: scale(1.2);
+      filter: drop-shadow(0 0 5px rgba(255,0,0,0.2));
+    }
 
   /* Стили модального окна */
   .modal-overlay {

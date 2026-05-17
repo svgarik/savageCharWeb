@@ -120,6 +120,120 @@ class СharactersApi {
             }
         })
     }
+
+    giveEdges = async (charId, edges, authToken) => {
+        return this.API({
+            method: "POST",
+            url: `/${charId}/edges`,
+            data: edges,
+            headers: {
+                'Authorization': `Bearer ${authToken}`
+            }
+        })
+    }
+
+    deleteEdges = async (edges, authToken) => {
+        return this.API({
+            method: "DELETE",
+            url: `/edges/delete`,
+            data: edges,
+            headers: {
+                'Authorization': `Bearer ${authToken}`
+            }
+        })
+    }
+
+    giveItems = async (charId, items, authToken) => {
+        return this.API({
+            method: "POST",
+            url: `/${charId}/items`,
+            data: items,
+            headers: {
+                'Authorization': `Bearer ${authToken}`
+            }
+        })
+    }
+
+    deleteItems = async (items, authToken) => {
+        return this.API({
+            method: "DELETE",
+            url: `/items/delete`,
+            data: items,
+            headers: {
+                'Authorization': `Bearer ${authToken}`
+            }
+        })
+    }
+
+    changeItemStatus = async (itemId, status, authToken) => {
+        return this.API({
+            method: "PATCH",
+            url: `/items/${itemId}/status`,
+            data: {
+                status: status
+            },
+            headers: {
+                'Authorization': `Bearer ${authToken}`
+            }
+        })
+    }
+
+    changeItemQuantity = async (itemId, quantity, authToken) => {
+        return this.API({
+            method: "PATCH",
+            url: `/items/${itemId}/quantity`,
+            data: {
+                quantity: quantity
+            },
+            headers: {
+                'Authorization': `Bearer ${authToken}`
+            }
+        })
+    }
+
+    giveEffects = async (charId, effects, authToken) => {
+        return this.API({
+            method: "POST",
+            url: `/${charId}/effects`,
+            data: effects,
+            headers: {
+                'Authorization': `Bearer ${authToken}`
+            }
+        })
+    }
+
+    deleteEffects = async (effects, authToken) => {
+        return this.API({
+            method: "DELETE",
+            url: `/effects/delete`,
+            data: effects,
+            headers: {
+                'Authorization': `Bearer ${authToken}`
+            }
+        })
+    }
+
+    changeEdgeStatus = async (instanceId, status, authToken) => {
+        return this.API({
+            method: "PATCH", // или PUT, смотря что у тебя на бэке в роутах
+            url: `/edges/${instanceId}/status`,
+            data: { status },
+            headers: {
+                'Authorization': `Bearer ${authToken}`
+            }
+        })
+    }
+
+    changeEffectStatus = async (instanceId, status, authToken) => {
+        return this.API({
+            method: "PATCH",
+            url: `/effects/${instanceId}/status`,
+            data: { status },
+            headers: {
+                'Authorization': `Bearer ${authToken}`
+            }
+        })
+    }
 }
 
 export default СharactersApi

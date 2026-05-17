@@ -1,5 +1,5 @@
 <script setup>
-    import { onMounted, ref, computed } from 'vue';
+    import { onMounted, ref, computed, effect } from 'vue';
     import { storeToRefs } from 'pinia';
     import { useCurrentCharacterStore } from '@/stores/currentCharacter';
     import { useRouter } from 'vue-router';
@@ -61,7 +61,14 @@
         if (!char.value || !edgesStore.edges.length) return [];
 
         return char.value.edges.map(charEdge => {
-            return edgesStore.edges.find(s => s.id === charEdge.edgeId);
+            const globalInfo = edgesStore.edges.find(s => s.id === charEdge.edgeId);
+            return {
+              ...charEdge,
+              name: globalInfo?.name,
+              description: globalInfo?.description,
+              type: globalInfo?.type || 'other',
+              effects: globalInfo?.effects
+            }
         });
     });
 
@@ -172,6 +179,7 @@
           :alreadySelectedIds="existingEdgeIds"
           placeholder="Введите название черты..."
           label="+ Получить черту"
+          allow-repeat
           @select="handleAddNewEdge"
         >
           <template #item="{ item }">

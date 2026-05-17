@@ -1,15 +1,45 @@
-// src/composables/useConditionTranslator.js
 export function useConditionTranslator() {
-  // Словарь терминов (дополняй по мере расширения бэкенда)
   const dictionary = {
-    "isShocked": "В шоке",
-    "toughness": "стойкость",
-    "armor": "броня",
-    "damage": "урон"
+    // Основные характеристики (Attributes)
+    "attribute.agility.value": "Ловкость",
+    "attribute.smarts.value": "Смекалка",
+    "attribute.spirit.value": "Характер",
+    "attribute.strength.value": "Сила",
+    "attribute.vigor.value": "Выносливость",
+
+    "attribute.agility.bonus": "Ловкость_(бонус)",
+    "attribute.smarts.bonus": "Смекалка_(бонус)",
+    "attribute.spirit.bonus": "Характер_(бонус)",
+    "attribute.strength.bonus": "Сила_(бонус)",
+    "attribute.vigor.bonus": "Выносливость_(бонус)",
+
+    // Второстепенные характеристики (Derived Stats)
+    "attribute.pace": "Шаг",
+    "attribute.run": "Бег",
+    "attribute.parry": "Защита",
+    "attribute.toughness": "Стойкость",
+    "attribute.armor": "Броня",
+    "attribute.hp": "Здоровье",
+    "attribute.maxFatigue": "Макс. усталость"
   };
 
-  const getAvailableParameters = () => {
-    return dictionary
+  const getAvailableParameters = (skills) => {
+    const extendedDictionary = { ...dictionary };
+
+    if (Array.isArray(skills)) {
+      skills.forEach((skill) => {
+        if (skill && skill.name) {
+          // Добавляем значение (уровень навыка)
+          extendedDictionary[`skill.${skill.name}.value`] = skill.name;
+          // Добавляем бонус навыка
+          extendedDictionary[`skill.${skill.name}.bonus`] = `${skill.name}(Бонус)`;
+        }
+      });
+    }
+
+    console.log(extendedDictionary)
+
+    return extendedDictionary
   }
 
   const translate = (key) => {

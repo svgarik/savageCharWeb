@@ -24,6 +24,9 @@ import { ItemStatus } from '../models/ItemToCharacter';
 import { ChangeItemStatusDto } from '../dtos/changeItemStatusDto';
 import { EffectType } from '../models/Effect';
 import { UpdateCharacterAdvanceDto } from '../dtos/updateCharacterAdvanceDto';
+import { ChangeItemQuantityDto } from '../dtos/changeItemQuatityDto';
+import { ChangeEffectStatusDto } from '../dtos/changeEffectStatusDto';
+import { ChangeEdgeStatusDto } from '../dtos/changeEdgeStatusDto';
 
 
 @Controller('/characters')
@@ -117,23 +120,22 @@ export class CharacterController{
     @Post("/:charId/items")
     async giveItems(@Req() request: RequestWithUserId, @Param('charId') charId: number, @Body() items: number[])
     {
-        await this._service.giveItems(request.userId, charId, items)
+        return await this._service.giveItems(request.userId, charId, items)
+    }
+
+    @UseBefore(authMiddleware)
+    @Patch("/items/:itemId/status")
+    async changeItemStatus(@Req() request: RequestWithUserId, @Param('itemId') itemId: number, @Body() status: ChangeItemStatusDto)
+    {
+        await this._service.changeItemStatus(request.userId, itemId, status.status)
         return {"message": "Successfully"}
     }
 
     @UseBefore(authMiddleware)
-    @Patch("/:charId/items/:itemId/status")
-    async changeItemStatus(@Req() request: RequestWithUserId, @Param('charId') charId: number, @Param('itemId') itemId: number, @Body() status: ChangeItemStatusDto)
+    @Patch("/items/:itemId/quantity")
+    async changeItemQuantity(@Req() request: RequestWithUserId, @Param('itemId') itemId: number, @Body() quantity: ChangeItemQuantityDto)
     {
-        await this._service.changeItemStatus(request.userId, charId, itemId, status.status)
-        return {"message": "Successfully"}
-    }
-
-    @UseBefore(authMiddleware)
-    @Patch("/:charId/items/:itemId/status")
-    async changeItemQuantity(@Req() request: RequestWithUserId, @Param('charId') charId: number, @Param('itemId') itemId: number, @Body() quantity: number)
-    {
-        await this._service.changeItemQuantity(request.userId, charId, itemId, quantity)
+        await this._service.changeItemQuantity(request.userId, itemId, quantity.quantity)
         return {"message": "Successfully"}
     }
 
@@ -150,8 +152,7 @@ export class CharacterController{
     @Post("/:charId/effects")
     async giveEffects(@Req() request: RequestWithUserId, @Param('charId') charId: number, @Body() effects: number[])
     {
-        await this._service.giveEffects(request.userId, charId, effects)
-        return {"message": "Successfully"}
+        return await this._service.giveEffects(request.userId, charId, effects)
     }
 
     @UseBefore(authMiddleware)
@@ -160,6 +161,14 @@ export class CharacterController{
     async deleteEffects(@Req() request: RequestWithUserId, @Body() effects: number[])
     {
         await this._service.deleteEffects(request.userId, effects)
+        return {"message": "Successfully"}
+    }
+
+    @UseBefore(authMiddleware)
+    @Patch("/effects/:effectId/status")
+    async changeEffectStatus(@Req() request: RequestWithUserId, @Param('effectId') effectId: number, @Body() status: ChangeEffectStatusDto)
+    {
+        await this._service.changeEffectStatus(request.userId, effectId, status.status)
         return {"message": "Successfully"}
     }
 
@@ -207,16 +216,23 @@ export class CharacterController{
     @Post("/:charId/edges")
     async giveEdges(@Req() request: RequestWithUserId, @Param('charId') charId: number, @Body() edges: number[])
     {
-        await this._service.giveEdges(request.userId, charId, edges)
+        return this._service.giveEdges(request.userId, charId, edges)
+    }
+
+    @UseBefore(authMiddleware)
+    @Delete("/edges/delete")
+    @HttpCode(204)
+    async deleteEdges(@Req() request: RequestWithUserId, @Body() edges: number[])
+    {
+        await this._service.deleteEdges(request.userId, edges)
         return {"message": "Successfully"}
     }
 
     @UseBefore(authMiddleware)
-    @Delete("/:charId/edges/delete")
-    @HttpCode(204)
-    async deleteEdges(@Req() request: RequestWithUserId, @Param('charId') charId: number, @Body() edges: number[])
+    @Patch("/edges/:edgeId/status")
+    async changeEdgeStatus(@Req() request: RequestWithUserId, @Param('edgeId') edgeId: number, @Body() status: ChangeEdgeStatusDto)
     {
-        await this._service.deleteEdges(request.userId, charId, edges)
+        await this._service.changeEdgeStatus(request.userId, edgeId, status.status)
         return {"message": "Successfully"}
     }
 

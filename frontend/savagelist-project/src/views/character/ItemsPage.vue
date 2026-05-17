@@ -67,11 +67,52 @@
         return char.value.items.map(charItem => {
             const globalInfo = itemsStore.items.find(s => s.id === charItem.itemId);
             return {
-              ...globalInfo,
-              status: charItem.status,
-              quantity: charItem.quantity
+              ...charItem,
+              name: globalInfo?.name,
+              description: globalInfo?.description,
+              type: globalInfo?.type || 'other',
+              effects: globalInfo?.effects,
+              weight: globalInfo?.weight,
+              cost: globalInfo?.cost,
             };
         });
+    });
+
+    const currentWeight = computed(() => {
+        return characterItemsFull.value.reduce((sum, item) => {
+            return sum + (Number(item.weight) || 0) * (Number(item.quantity) || 1);
+        }, 0);
+    });
+
+    const maxComfortableWeight = computed(() => {
+        const strengthDie = Number(char.value?.strength) || 4; // d4, d6, d8 и т.д.
+        const baseLimit = (strengthDie * 5) - 10;
+        const dbBonus = Number(char.value?.maxWeight) || 0; // Твой бонус maxWeight из БД
+        return baseLimit + dbBonus;
+    });
+
+    const maxCriticalWeight = computed(() => {
+        return maxComfortableWeight.value * 3;
+    });
+
+    const totalPrice = computed(() => {
+        return characterItemsFull.value.reduce((sum, item) => {
+            return sum + (Number(item.cost) || 0) * (Number(item.quantity) || 1);
+        }, 0);
+    });
+
+    const encumbranceStage = computed(() => {
+        const weight = currentWeight.value;
+        const comfort = maxComfortableWeight.value;
+        const critical = maxCriticalWeight.value;
+
+        if (weight <= comfort) {
+            return { status: 'normal', label: 'Норма', class: 'weight-normal' };
+        } else if (weight <= critical) {
+            return { status: 'encumbered', label: 'Нагружен (Штраф -2)', class: 'weight-warning' };
+        } else {
+            return { status: 'overloaded', label: 'Критический перевес (Шаг 1)', class: 'weight-danger' };
+        }
     });
 
     const groupedItems = computed(() => {
@@ -140,6 +181,21 @@
           <div class="items-list-container">
               <div class="list-header">
                   <h1>Предметы персонажа</h1>
+
+                  <div class="weight-tracker-bar" :class="encumbranceStage.class">
+                      <div class="weight-info">
+                          <span class="weight-title">Текущий вес:</span>
+                          <strong class="weight-counter">{{ currentWeight }} / {{ maxComfortableWeight }} фунтов</strong>
+                          <span class="weight-max-limit">(Макс: {{ maxCriticalWeight }})</span>
+
+                          <span class="price-title">| Общая стоимость:</span>
+                          <strong class="price-counter">{{ totalPrice }} $</strong>
+                      </div>
+                      <div class="weight-status-badge">
+                          {{ encumbranceStage.label }}
+                      </div>
+                  </div>
+
                   <div class="search-wrapper">
                       <input v-model="searchQuery" type="text" placeholder="Поиск предмета..." class="search-input" />
                   </div>
@@ -191,6 +247,7 @@
           :alreadySelectedIds="existingItemIds"
           placeholder="Введите название предмета..."
           label="+ Получить предмет"
+          allow-repeat
           @select="handleAddNewItem"
         >
           <template #item="{ item }">
@@ -369,5 +426,93 @@
   opacity: 1;
   transform: scale(1.2);
   filter: drop-shadow(0 0 5px rgba(255,0,0,0.2));
+}
+
+.weight-tracker-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 18px;
+    border-radius: 6px;
+    margin: 15px 0 20px 0;
+    font-size: 0.95rem;
+    border: 1px solid transparent;
+    transition: all 0.3s ease;
+}
+
+.weight-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.weight-title {
+    color: #555;
+}
+
+.weight-counter {
+    font-size: 1.05rem;
+}
+
+.weight-max-limit {
+    font-size: 0.8rem;
+    color: #777;
+}
+
+.weight-status-badge {
+    font-weight: bold;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    padding: 4px 10px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+}
+
+/* Стили под каждую стадию */
+.weight-normal {
+    background-color: #f0f9eb;
+    border-color: #c2e7b0;
+    color: #67c23a;
+}
+.weight-normal .weight-status-badge {
+    background-color: #67c23a;
+    color: white;
+}
+
+.weight-warning {
+    background-color: #fdf6ec;
+    border-color: #f5dab1;
+    color: #e6a23c;
+}
+.weight-warning .weight-status-badge {
+    background-color: #e6a23c;
+    color: white;
+}
+
+.weight-danger {
+    background-color: #fef0f0;
+    border-color: #fde2e2;
+    color: #f56c6c;
+}
+.weight-danger .weight-status-badge {
+    background-color: #f56c6c;
+    color: white;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.7; }
+    100% { opacity: 1; }
+}
+
+.price-title {
+    color: #666;
+    margin-left: 10px;
+}
+
+.price-counter {
+    font-size: 1.05rem;
+    color: #b8860b; /* Золотисто-бронзовый цвет под монеты/баксы */
 }
 </style>

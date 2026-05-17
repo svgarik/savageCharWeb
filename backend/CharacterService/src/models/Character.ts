@@ -114,7 +114,7 @@ export class Character {
 
     // Прочее
 
-    @Column({type: 'integer', default: 10})
+    @Column({type: 'integer', default: 0})
     maxWeight: number
 
     @Column({type: 'boolean'})

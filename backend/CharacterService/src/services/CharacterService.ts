@@ -31,6 +31,7 @@ export class CharacterService implements ICharacterService
     _effectToCharRepository: Repository<ObjectLiteral>
     _skillToCharRepository: Repository<ObjectLiteral>
     _edgeToCharacterRepository: Repository<ObjectLiteral>
+    _effectToCharacterRepository: Repository<ObjectLiteral>
     _advanceRepository: Repository<ObjectLiteral>;
     _validator: ServicesValidator
     constructor()
@@ -45,6 +46,7 @@ export class CharacterService implements ICharacterService
         this._effectToCharRepository = dataSource.getRepository(EffectToCharacter)
         this._skillToCharRepository = dataSource.getRepository(SkillToCharacter)
         this._edgeToCharacterRepository = dataSource.getRepository(EdgeToCharacter)
+        this._effectToCharacterRepository = dataSource.getRepository(EffectToCharacter)
         this._advanceRepository = dataSource.getRepository(CharacterAdvance);
         this._validator = new ServicesValidator()
     }
@@ -210,11 +212,13 @@ export class CharacterService implements ICharacterService
         await this._characterRepository.save(character);
     }
 
-    async giveItems(ownerId: number, charId: number, itemsId: number[]): Promise<void> {
+    async giveItems(ownerId: number, charId: number, itemsId: number[]): Promise<ItemToCharacter[]> {
         const character = await this._characterRepository.findOneBy({ id:charId }) as Character
         this._validator.isCharacterAvalible(ownerId, character)
 
         this._validator.isItemExist(itemsId)
+
+        const result: ItemToCharacter[] = [];
 
         for (const id of itemsId)
         {
@@ -223,48 +227,100 @@ export class CharacterService implements ICharacterService
                     itemId: id,
                     characterId: charId
                 }
-            )
-            await this._itemToCharRepository.save(itemByCharacter)
+            ) as ItemToCharacter
+            const savedItemToChar = await this._itemToCharRepository.save(itemByCharacter)
+
+            result.push(savedItemToChar)
         }
+
+        return result
     }
 
-    async changeItemStatus(ownerId: number, charId: number, itemId: number, status: ItemStatus): Promise<void> {
-        const character = await this._characterRepository.findOneBy({ id:charId }) as Character
-        this._validator.isCharacterAvalible(ownerId, character)
-        
-        const charactersItem = await this._itemToCharRepository.findOneBy({ id:itemId }) as ItemToCharacter
-        console.log(itemId)
-        if (!charactersItem)
+    async changeItemStatus(ownerId: number, itemsByCharId: number, status: ItemStatus): Promise<void> {
+        const charactersItem = await this._itemToCharRepository.findOne({
+            where: { id: itemsByCharId },
+            relations: { character: true }
+        }) as ItemToCharacter;
+
+        if (!charactersItem) 
         {
             throw new HttpError(404, 'ItemByCharacter not found!');
         }
-    
-        charactersItem.status = status
 
+        this._validator.isCharacterAvalible(ownerId, charactersItem.character);
+
+        charactersItem.status = status;
+        console.log(charactersItem)
         await this._itemToCharRepository.save(charactersItem);
     }
 
-    async changeItemQuantity(ownerId: number, charId: number, itemId: number, quantity: number): Promise<void> {
-        const character = await this._characterRepository.findOneBy({ id:charId }) as Character
-        this._validator.isCharacterAvalible(ownerId, character)
-        
-        const charactersItem = await this._itemToCharRepository.findOneBy({ id:itemId }) as ItemToCharacter
-        console.log(itemId)
-        if (!charactersItem)
+    async changeItemQuantity(ownerId: number, itemsByCharId: number, quantity: number): Promise<void> {
+        const charactersItem = await this._itemToCharRepository.findOne({
+            where: { id: itemsByCharId },
+            relations: { character: true }
+        }) as ItemToCharacter;
+
+        if (!charactersItem) 
         {
             throw new HttpError(404, 'ItemByCharacter not found!');
         }
-    
-        charactersItem.quantity = quantity
 
+        this._validator.isCharacterAvalible(ownerId, charactersItem.character);
+
+        charactersItem.quantity = quantity;
+        console.log(charactersItem)
         await this._itemToCharRepository.save(charactersItem);
     }
 
-    async giveEffects(ownerId: number, charId: number, effectsId: number[]): Promise<void> {
+    async changeEffectStatus(ownerId: number, itemsByCharId: number, status: boolean): Promise<void> {
+    // Вытягиваем связь эффекта с персонажем за один JOIN
+        const charactersEffect = await this._effectToCharacterRepository.findOne({
+            where: { id: itemsByCharId },
+            relations: { character: true }
+        }) as EffectToCharacter;
+
+        if (!charactersEffect) 
+        {
+            throw new HttpError(404, 'EffectByCharacter not found!');
+        }
+
+        // Проверяем, принадлежит ли персонаж текущему пользователю
+        this._validator.isCharacterAvalible(ownerId, charactersEffect.character);
+
+        // Обновляем булевый статус активности эффекта
+        charactersEffect.active = status;
+        
+        await this._effectToCharacterRepository.save(charactersEffect);
+    }
+
+    async changeEdgeStatus(ownerId: number, itemsByCharId: number, status: boolean): Promise<void> {
+        // Используем уже знакомый нам репозиторий EdgeToCharacter
+        const charactersEdge = await this._edgeToCharacterRepository.findOne({
+            where: { id: itemsByCharId },
+            relations: { character: true }
+        }) as EdgeToCharacter;
+
+        if (!charactersEdge) 
+        {
+            throw new HttpError(404, 'EdgeByCharacter not found!');
+        }
+
+        // Проверяем права доступа владельца
+        this._validator.isCharacterAvalible(ownerId, charactersEdge.character);
+
+        // Переключаем активность черты
+        charactersEdge.active = status;
+        
+        await this._edgeToCharacterRepository.save(charactersEdge);
+    }
+
+    async giveEffects(ownerId: number, charId: number, effectsId: number[]): Promise<EffectToCharacter[]> {
         const character = await this._characterRepository.findOneBy({ id:charId }) as Character
         this._validator.isCharacterAvalible(ownerId, character)
         
         this._validator.isEffectExist(effectsId)
+
+        const result: EffectToCharacter[] = [];
 
         for (const id of effectsId)
         {
@@ -274,12 +330,16 @@ export class CharacterService implements ICharacterService
                     characterId: charId
                 }
             ) as EffectToCharacter
-            await this._effectToCharRepository.save(effectsCharacter)
+            const savedEffectToChar = await this._effectToCharRepository.save(effectsCharacter)
+
+            result.push(savedEffectToChar);
         }
+
+        return result
 
     }
 
-    async giveEdges(ownerId: number, charId: number, edgesId: number[]): Promise<void> {
+    async giveEdges(ownerId: number, charId: number, edgesId: number[]): Promise<EdgeToCharacter[]> {
         this._validator.isEdgeExist(edgesId);
 
         const character = await this._characterRepository.findOneBy({ id: charId }) as Character;
@@ -289,6 +349,8 @@ export class CharacterService implements ICharacterService
 
         this._validator.isCharacterAvalible(ownerId, character);
         
+        const result: EdgeToCharacter[] = [];
+
         for (const id of edgesId) {
             const edgeCharacter = this._edgeToCharacterRepository.create({
                 edgeId: id,
@@ -296,8 +358,12 @@ export class CharacterService implements ICharacterService
                 active: true
             }) as EdgeToCharacter;
 
-            await this._edgeToCharacterRepository.save(edgeCharacter);
+            const savedEdgeToChar = await this._edgeToCharacterRepository.save(edgeCharacter);
+
+            result.push(savedEdgeToChar);
         }
+
+        return result
     }
 
     async giveSkills(ownerId: number, charId: number, skillsId: number[]): Promise<SkillToCharacter[]> {
@@ -400,22 +466,34 @@ export class CharacterService implements ICharacterService
         }
     }
 
-    async deleteEdges(ownerId: number, charId: number, edgesId: number[]): Promise<void> {
-        const char = await this._characterRepository.findOne({
-            where: { id:charId },
-            relations: ['edges'],
-          }) as Character
-        if (!char)
+    async deleteEdges(ownerId: number, edgesByCharId: number[]): Promise<void> {
+        // 1. Проверка прав владельца по первой записи в массиве
+        if (edgesByCharId.length)
         {
-            throw new HttpError(404, 'ItemByChar not found!')
+            const edge = await this._edgeToCharacterRepository.findOne({ 
+                where: { id: edgesByCharId[0] },
+                relations: { character: true }
+            }) as EdgeToCharacter
+            
+            if (!edge)
+            {
+                throw new HttpError(404, 'ItemByChar not found!')
+            }
+            
+            this._validator.isCharacterAvalible(ownerId, edge.character)
         }
-        this._validator.isCharacterAvalible(ownerId, char)
 
-        char.edges = char.edges.filter((edge) => {
-            return !edgesId.includes(edge.id)
-        })
-        
-        await this._characterRepository.save(char)
+        // 2. Последовательное удаление каждой связи из базы
+        for (const edgeId of edgesByCharId)
+        {
+            const edge = await this._edgeToCharacterRepository.findOneBy({ id: edgeId })
+            if (!edge)
+            {
+                throw new HttpError(404, 'ItemByChar not found!')
+            }
+
+            await this._edgeToCharacterRepository.delete(edgeId)
+        }
     }
 
     async deleteSkills(ownerId: number, skillsByCharId: number[]): Promise<void> {

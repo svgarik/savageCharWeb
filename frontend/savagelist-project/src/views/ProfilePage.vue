@@ -10,6 +10,7 @@
     import useEdgesStore from '@/stores/edges';
     import useItemsStore from '@/stores/items';
     import useEffectsStore from '@/stores/effects';
+import useCharactersStore from '@/stores/characters';
 
 
     const skillsStore = useSkillsStore();
@@ -23,6 +24,9 @@
 
     const effetcsStore = useEffectsStore();
     const { effectsCount } = storeToRefs(effetcsStore)
+
+    const charactersStore = useCharactersStore();
+    const { charactersCount } = storeToRefs(charactersStore)
 
     const isModalOpen = ref(false);
 
@@ -48,6 +52,7 @@
                 :total-edges="edgesCount"
                 :total-items="itemsCount"
                 :total-effects="effectsCount"
+                :total-characters="charactersCount"
             />
         </div>
         <EditProfileModal

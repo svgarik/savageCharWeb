@@ -32,6 +32,12 @@ export class GraphService
         stats.set("attribute.strength.value", character.strenght);
         stats.set("attribute.vigor.value", character.vigor);
 
+        stats.set("attribute.agility.bonus", character.agilityBonus);
+        stats.set("attribute.smarts.bonus", character.smartsBonus);
+        stats.set("attribute.spirit.bonus", character.spiritBonus);
+        stats.set("attribute.strength.bonus", character.strenghtBonus);
+        stats.set("attribute.vigor.bonus", character.vigorBonus);
+
         stats.set("attribute.pace", character.pace);
         stats.set("attribute.run", character.run);
         stats.set("attribute.parry", character.parry);
@@ -42,7 +48,7 @@ export class GraphService
 
         character.skills.forEach((skill) => {
             stats.set(`skill.${skill.skill.name}.value`, skill.level);
-            stats.set(`skill.${skill.skill.name}.bonus`, 0);
+            stats.set(`skill.${skill.skill.name}.bonus`, skill.bonus);
         });
 
         const modifiers = await this._characterService.getCharEffects(authToken, charId, EffectType.Universal) as EffectDto[]

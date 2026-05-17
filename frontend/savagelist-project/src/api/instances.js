@@ -10,6 +10,7 @@ const conditionsURL = 'http://localhost:3003/characters/api/conditions'
 const itemsURL = 'http://localhost:3003/characters/api/items'
 const racesURL = 'http://localhost:3003/characters/api/races'
 const charactersURL = 'http://localhost:3003/characters/api/characters'
+const rollsURL = 'http://localhost:3004/chat/api/rolls'
 
 
 const authInstance = axios.create({
@@ -39,6 +40,9 @@ const racesInstance = axios.create({
 const charactersInstance = axios.create({
     baseURL: charactersURL
 })
+const rollsInstance = axios.create({
+    baseURL: rollsURL
+})
 
 
 export {
@@ -50,5 +54,6 @@ export {
     conditionsInstance,
     itemsInstance,
     racesInstance,
-    charactersInstance
+    charactersInstance,
+    rollsInstance
 }

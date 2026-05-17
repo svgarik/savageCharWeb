@@ -35,6 +35,14 @@
       item: 'От экипировки'
     };
 
+    // Хранилище для раундов. Ключом будет уникальная строка для каждого эффекта
+    const effectRounds = ref({});
+
+    // Хелпер для генерации уникального составного ключа в рамках интерфейса
+    const getEffectKey = (effect) => {
+        return `${effect.sourceType}-${effect.id}-${effect.instanceId || 'race'}`;
+    };
+
     // 1. АГРЕГАТОР ЭФФЕКТОВ С УЧЕТОМ СТАТУСА АКТИВНОСТИ
     const characterEffectsFull = computed(() => {
         if (!char.value || !effectsStore.effects.length) return [];
@@ -117,7 +125,7 @@
                                 ...effect,
                                 sourceType: 'item',
                                 sourceName: `Предмет: ${globalItem.name}`,
-                                instanceId: charItem.itemId || globalItem.id, 
+                                instanceId: charItem.id, 
                                 active: charItem.status === 'equipped' // Активен, если экипирован
                             });
                         }
@@ -191,6 +199,31 @@
       }
     };
 
+    const handleNextRound = async () => {
+      console.log("⏱️ Симуляция следующего раунда: уменьшаем счетчики активных эффектов");
+      
+      // Проходим только по тем эффектам, которые сейчас отрендерены и активны
+      for (const effect of characterEffectsFull.value) {
+          if (!effect.active) continue;
+
+          const key = getEffectKey(effect);
+          const currentRounds = Number(effectRounds.value[key]) || 0;
+
+          // Если изначально было > 0, то уменьшаем
+          if (currentRounds > 0) {
+              const nextRounds = currentRounds - 1;
+              effectRounds.value[key] = nextRounds;
+
+              // Если счетчик упал до 0 — выключаем эффект через твой же обработчик
+              if (nextRounds === 0) {
+                  console.log(`Эффект "${effect.name}" истек по времени и отключается.`);
+                  await handleToggleActive(effect);
+              }
+          }
+          // Если изначально было 0 (или пусто), мы ничего не делаем — эффект перманентный
+      }
+  };
+
     const handleAddNewEffect = async (baseEffect) => {
       await charStore.giveEffect(baseEffect.id, token.value);
     };
@@ -201,6 +234,7 @@
 
     const handleDeleteEffect = async (effectId) => {
         if (!confirm('Вы уверены, что хотите удалить этот эффект из листа персонажа?')) return;
+
         await charStore.removeEffect(effectId, token.value);
         if (selectedEffectId.value === effectId) selectedEffectId.value = null;
     };
@@ -224,6 +258,11 @@
           <div class="effects-list-container">
               <div class="list-header">
                   <h1>Черты персонажа</h1>
+
+                  <button @click="handleNextRound" class="next-round-btn" title="Уменьшить длительность всех активных эффектов на 1 раунд">
+                      ⏱️ Следующий раунд
+                  </button>
+
                   <div class="search-wrapper">
                       <input v-model="searchQuery" type="text" placeholder="Поиск эффекта..." class="search-input" />
                   </div>
@@ -245,6 +284,18 @@
                     </label>
                     <span v-else class="permanent-active-icon" title="Постоянный расовый эффект">⚡</span>
 
+                    <div class="rounds-badge-wrapper" v-if="effect.active">
+                      <input 
+                        type="number" 
+                        min="0"
+                        placeholder="∞" 
+                        v-model.number="effectRounds[getEffectKey(effect)]"
+                        class="rounds-counter-input"
+                        title="Оставшиеся раунды (0 или пусто — бесконечно)"
+                      />
+                      <span class="rounds-label" v-if="effectRounds[getEffectKey(effect)] > 0">р.</span>
+                    </div>
+
                     <EffectItem 
                       :name="effect.name || 'Без имени'"
                       class="effect-main-info"
@@ -259,7 +310,7 @@
                     <button 
                       v-if="sourceKey === 'direct'"
                       class="delete-row-btn" 
-                      @click.stop="handleDeleteEffect(effect.id)"
+                      @click.stop="handleDeleteEffect(effect.instanceId)"
                       title="Удалить эффект"
                     >
                       🗑️
@@ -288,6 +339,7 @@
           :alreadySelectedIds="existingEffectIds"
           placeholder="Введите название эффекта..."
           label="+ Получить эффект"
+          allow-repeat
           @select="handleAddNewEffect"
         >
           <template #item="{ item }">
@@ -395,4 +447,61 @@
   .effect-main-info { flex: 1; }
   .delete-row-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; opacity: 0.4; transition: all 0.2s; padding: 10px; }
   .delete-row-btn:hover { opacity: 1; transform: scale(1.2); filter: drop-shadow(0 0 5px rgba(255,0,0,0.2)); }
+
+  /* Кнопка переключения раунда */
+  .next-round-btn {
+      background-color: #5d4037;
+      color: #fffdf5;
+      border: 1px solid #dccc94;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 0.85rem;
+      margin-bottom: 15px;
+      transition: all 0.2s;
+  }
+  .next-round-btn:hover {
+      background-color: #8a7a4a;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+  }
+
+  /* Контейнер для счетчика раундов внутри строки */
+  .rounds-badge-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      background: #fdfaf0;
+      border: 1px solid #dccc94;
+      border-radius: 4px;
+      padding: 2px 4px;
+      height: 24px;
+  }
+
+  /* Сам инпут для ввода цифры */
+  .rounds-counter-input {
+      width: 28px;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-weight: bold;
+      color: #8a7a4a;
+      font-size: 0.85rem;
+  }
+  /* Убираем стрелочки спиннера у инпута */
+  .rounds-counter-input::-webkit-outer-spin-button,
+  .rounds-counter-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+  }
+  .rounds-counter-input:focus {
+      outline: none;
+  }
+
+  .rounds-label {
+      font-size: 0.75rem;
+      color: #999;
+      padding-right: 2px;
+      user-select: none;
+  }
 </style>

@@ -14,6 +14,8 @@
     import BaseLayout from '@/layouts/BaseLayout.vue';
     import EntitySelector from '@/components/EntitySelector.vue';
 
+    import DiceRollerModal from '@/components/DiceRollerModal.vue';
+
     const router = useRouter();
     const charStore = useCurrentCharacterStore();
     const skillsStore = useSkillsStore();
@@ -21,6 +23,7 @@
     const { token } = storeToRefs(userStore);
 
     const selectedSkill = ref(null);
+
     const searchQuery = ref('');
 
     const char = computed(() => charStore.character);
@@ -129,6 +132,38 @@
         router.push({ name: 'skills' });
     };
 
+    const isRollerOpen = ref(false);
+    const rollerConfig = ref({
+        title: 'Свободный бросок',
+        die: 6,
+        bonus: 0,
+        includeWild: char.value.isWildCard,
+        wildDie: 6
+    });
+
+    const openRoller = (title, dieValue, bonusValue = 0, forceDisableWild = false) => {
+
+      const shouldIncludeWild = forceDisableWild ? false : (char.value?.isWildCard ?? true);
+      
+      // Берем wildDice из персонажа (например 6, 8) или дефолтную 6
+      const characterWildDice = char.value?.wildDice || 6;
+
+      rollerConfig.value = {
+          title: title,
+          die: dieValue || 4,
+          bonus: bonusValue,
+          includeWild: shouldIncludeWild,
+          wildDie: characterWildDice
+      };
+      isRollerOpen.value = true;
+  };
+
+    const rollRunning = () => {
+        const runningDie = char.value?.running || 6; 
+        // Передаем true четвертым параметром, чтобы выключить Дикую Карту
+        openRoller('Бросок Бега 🏃', runningDie, 0, true);
+    };
+
 </script>
 
 <template>
@@ -149,6 +184,12 @@
             <div class="skills-list-container">
                 <div class="list-header">
                     <h1>Навыки персонажа</h1>
+
+                    <div class="quick-rolls-bar">
+                      <button @click="openRoller('Свободный бросок', 6, 0)" class="quick-roll-btn">Свободный бросок</button>
+                      <button @click="rollRunning" class="quick-roll-btn run-btn">Бросить Бег</button>
+                    </div>
+
                     <div class="search-wrapper">
                         <input v-model="searchQuery" type="text" placeholder="Поиск навыка..." class="search-input" />
                     </div>
@@ -158,35 +199,39 @@
                   <div v-for="attr in ATTRIBUTES_LIST" :key="attr.key" class="attribute-section">
       
                     <!-- ПЛАШКА ХАРАКТЕРИСТИКИ (как заголовок группы) -->
-                    <SkillItem 
-                      :name="attr.label"
-                      :level="char[attr.key]"
-                      :bonus="char[attr.bonusKey]"
-                      class="attribute-master-row"
-                      :is-attribute="true"
-                      
-                      @update-level="(newVal) => updateAttrValue(attr.key, newVal)"
-                      @inc-bonus="updateAttrBonus(attr.bonusKey, 1)"
-                      @dec-bonus="updateAttrBonus(attr.bonusKey, -1)"
-                    />
-                  
+                    <div class="row-with-roll-btn">
+                      <SkillItem 
+                        :name="attr.label"
+                        :level="char[attr.key]"
+                        :bonus="char[attr.bonusKey]"
+                        class="attribute-master-row"
+                        :is-attribute="true"
+                        
+                        @update-level="(newVal) => updateAttrValue(attr.key, newVal)"
+                        @inc-bonus="updateAttrBonus(attr.bonusKey, 1)"
+                        @dec-bonus="updateAttrBonus(attr.bonusKey, -1)"
+                      />
+                      <button class="inline-roll-btn attr-roll" @click="openRoller(`Бросок: ${attr.label}`, char[attr.key], char[attr.bonusKey])" title="Бросить характеристику">🎲</button>
+                    </div>
+
                     <!-- СПИСОК НАВЫКОВ ЭТОЙ ХАРАКТЕРИСТИКИ -->
                     <div class="skills-sub-list">
-                      <SkillItem 
-                        v-for="skill in groupedSkills[attr.key]"
-                        :key="skill.id" 
-                        :name="skill.name"
-                        :level="skill.level"
-                        :bonus="skill.bonus"
-                        :is-selected="selectedSkill?.id === skill.id"
-                        :is-attribute="false"
-                        
-                        @select="selectedSkill = skill"
-                        @update-level="(newVal) => updateSkillLevel(skill, newVal)"
-                        @inc-bonus="updateSkillBonus(skill, 1)"
-                        @dec-bonus="updateSkillBonus(skill, -1)"
-                        @delete="handleDeleteSkill(skill.id)"
-                      />
+                      <div v-for="skill in groupedSkills[attr.key]" :key="skill.id" class="row-with-roll-btn">
+                          <SkillItem 
+                            :name="skill.name"
+                            :level="skill.level"
+                            :bonus="skill.bonus"
+                            :is-selected="selectedSkill?.id === skill.id"
+                            :is-attribute="false"
+                            
+                            @select="selectedSkill = skill"
+                            @update-level="(newVal) => updateSkillLevel(skill, newVal)"
+                            @inc-bonus="updateSkillBonus(skill, 1)"
+                            @dec-bonus="updateSkillBonus(skill, -1)"
+                            @delete="handleDeleteSkill(skill.id)"
+                          />
+                          <button class="inline-roll-btn" @click="openRoller(`Бросок: ${skill.name}`, skill.level, skill.bonus)" title="Бросить навык">🎲</button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -210,6 +255,7 @@
             :alreadySelectedIds="existingSkillIds"
             placeholder="Введите название навыка..."
             label="+ Изучить новый навык"
+            allow-repeat
             @select="handleAddNewSkill"
           >
             <template #item="{ item }">
@@ -222,6 +268,17 @@
         </div>
 
     </div>
+
+    <DiceRollerModal 
+      v-if="isRollerOpen"
+      :title="rollerConfig.title"
+      :initial-die="rollerConfig.die"
+      :initial-bonus="rollerConfig.bonus"
+      :initial-include-wild="rollerConfig.includeWild"
+      :initial-wild-die="rollerConfig.wildDie"
+      @close="isRollerOpen = false"
+    />
+
   </BaseLayout>
 </template>
 
@@ -356,5 +413,79 @@
   margin-bottom: 25px;
   justify-content: center; /* Вот эта магия отцентрирует блоки */
   align-items: stretch;    /* Выравнивает карточки по высоте, если они в один ряд */
+}
+
+.row-with-roll-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.row-with-roll-btn :deep(.skill-item-row), 
+.row-with-roll-btn :deep(.attribute-master-row),
+.row-with-roll-btn > :first-child {
+    flex: 1; /* Растягивает компонент плашки, оставляя место кнопке */
+}
+
+.inline-roll-btn {
+    background: #fffdf5;
+    border: 1px solid #dccc94;
+    border-radius: 6px;
+    height: 38px;
+    width: 38px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.inline-roll-btn:hover {
+    background: #8a7a4a;
+    color: white;
+    transform: scale(1.05);
+}
+
+.inline-roll-btn.attr-roll {
+    height: 46px; /* Чуть выше, под стать главной строке атрибута */
+    width: 42px;
+    background: #fdfaf0;
+    font-size: 1.3rem;
+}
+
+/* Верхняя панель быстрых бросков */
+.quick-rolls-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.quick-roll-btn {
+    background: #fffdf5;
+    border: 1px solid #5d4037;
+    color: #5d4037;
+    padding: 8px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.85rem;
+    transition: 0.2s;
+}
+
+.quick-roll-btn:hover {
+    background: #5d4037;
+    color: #fffdf5;
+}
+
+.quick-roll-btn.run-btn {
+    border-color: #8a7a4a;
+    color: #8a7a4a;
+}
+.quick-roll-btn.run-btn:hover {
+    background: #8a7a4a;
+    color: white;
 }
 </style>

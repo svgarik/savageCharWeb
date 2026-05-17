@@ -1,7 +1,10 @@
 <script setup>
-  import { reactive, onMounted } from 'vue';
+  import { reactive, onMounted, computed } from 'vue';
+  import { storeToRefs } from 'pinia';
   import useFormReset from '@/composables/useFormReset'
   import useConditionTranslator from '@/composables/useConditionTranslator'
+  import useSkillsStore from '@/stores/skills';
+  import useUserStore from '@/stores/user';
 
   const props = defineProps({
     initialData: {
@@ -9,6 +12,12 @@
       default: () => null
     }
   });
+
+  const skillsStore = useSkillsStore()
+  const skills = computed(() => skillsStore.skills);
+
+  const userStore = useUserStore()
+  const { token } = storeToRefs(userStore)
 
   const emit = defineEmits(['cancel', 'submit']);
 
@@ -37,13 +46,14 @@
     formData.conditions.splice(index, 1);
   };
 
-  onMounted(() => {
+  onMounted(async () => {
     console.log(props.initialData)
     if (props.initialData) {
       formData.name = props.initialData.name;
       formData.description = props.initialData.description;
       formData.type = props.initialData.type;
     }
+    await skillsStore.getSkills(token.value);
   });
 
   const submitForm = () => {
@@ -115,7 +125,7 @@
                   <span class="type-badge triggering">Условие</span>
                   <select v-model="cond.parameter" class="select-param">
                     <option value="" disabled>Параметр</option>
-                    <option v-for="(label, key) in getAvailableParameters()" :key="key" :value="key">
+                    <option v-for="(label, key) in getAvailableParameters(skills)" :key="key" :value="key">
                       {{ label }}
                     </option>
                   </select>
@@ -132,7 +142,7 @@
                 <div class="formula-helper">
                   <span class="helper-label">Вставить:</span>
                   <div class="tags-container">
-                    <button v-for="(label, key) in getAvailableParameters()" :key="key" type="button" class="tag-btn" @click="cond.value += key">
+                    <button v-for="(label, key) in getAvailableParameters(skills)" :key="key" type="button" class="tag-btn" @click="cond.value += key">
                       {{ label }}
                     </button>
                   </div>
@@ -160,7 +170,7 @@
                   <span class="type-badge effect">Модиф.</span>
                   <select v-model="cond.parameter" class="select-param">
                     <option value="" disabled>Параметр</option>
-                    <option v-for="(label, key) in getAvailableParameters()" :key="key" :value="key">
+                    <option v-for="(label, key) in getAvailableParameters(skills)" :key="key" :value="key">
                       {{ label }}
                     </option>
                   </select>
@@ -177,7 +187,7 @@
                 <div class="formula-helper">
                   <span class="helper-label">Вставить:</span>
                   <div class="tags-container">
-                    <button v-for="(label, key) in getAvailableParameters()" :key="key" type="button" class="tag-btn" @click="cond.value += key">
+                    <button v-for="(label, key) in getAvailableParameters(skills)" :key="key" type="button" class="tag-btn" @click="cond.value += key">
                       {{ label }}
                     </button>
                   </div>

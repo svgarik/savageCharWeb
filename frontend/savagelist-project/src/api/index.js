@@ -7,7 +7,8 @@ import {
     conditionsInstance,
     itemsInstance,
     charactersInstance,
-    racesInstance
+    racesInstance,
+    rollsInstance
 } from "@/api/instances"
 import AuthApi from "@/api/auth"
 import UsersApi from "@/api/users"
@@ -18,6 +19,7 @@ import ConditionsApi from "./conditions"
 import ItemsApi from "./items"
 import СharactersApi from "./characters"
 import RacesApi from "./races"
+import RollsApi from "./rolls"
 
 const authApi = new AuthApi(authInstance)
 const usersApi = new UsersApi(userInstance)
@@ -28,6 +30,7 @@ const conditionsApi = new ConditionsApi(conditionsInstance)
 const itemsApi = new ItemsApi(itemsInstance)
 const charactersApi = new СharactersApi(charactersInstance)
 const racesApi = new RacesApi(racesInstance)
+const rollsApi = new RollsApi(rollsInstance)
 
 export {
     authApi,
@@ -38,5 +41,6 @@ export {
     conditionsApi,
     itemsApi,
     racesApi,
-    charactersApi
+    charactersApi,
+    rollsApi
 }

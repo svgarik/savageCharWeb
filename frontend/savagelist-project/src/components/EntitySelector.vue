@@ -2,10 +2,11 @@
     import { ref, computed } from 'vue';
 
     const props = defineProps({
-    items: { type: Array, default: () => [] }, // Список всех доступных сущностей
-    alreadySelectedIds: { type: Array, default: () => [] }, // Что уже добавлено (чтобы скрыть из списка)
-    placeholder: { type: String, default: 'Поиск...' },
-    label: { type: String, default: 'Добавить элемент' }
+      items: { type: Array, default: () => [] }, // Список всех доступных сущностей
+      alreadySelectedIds: { type: Array, default: () => [] }, // Что уже добавлено (чтобы скрыть из списка)
+      placeholder: { type: String, default: 'Поиск...' },
+      label: { type: String, default: 'Добавить элемент' },
+      allowRepeat: { type: Boolean, default: false }
     });
 
     const emit = defineEmits(['select']);
@@ -17,7 +18,7 @@
     const filteredItems = computed(() => {
         const query = searchQuery.value.toLowerCase();
         return props.items.filter(item => {
-            const isNotSelected = !props.alreadySelectedIds.includes(item.id);
+            const isNotSelected = props.allowRepeat || !props.alreadySelectedIds.includes(item.id);
             const matchesSearch = item.name.toLowerCase().includes(query);
             return isNotSelected && matchesSearch;
         });
