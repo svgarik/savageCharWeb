@@ -1,4 +1,3 @@
-import { Service } from 'typedi';
 import { Graphs } from "./graphs/graphs";
 
 interface GraphEntry {
@@ -6,7 +5,6 @@ interface GraphEntry {
   lastAccessed: number;
 }
 
-@Service()
 export class GraphStore {
     private store = new Map<number, GraphEntry>();
     private readonly TTL_MS = 30 * 60 * 1000; // 30 минут
@@ -32,7 +30,6 @@ export class GraphStore {
     get(id: number): Graphs | null {
         const entry = this.store.get(id);
         if (!entry) return null;
-
         entry.lastAccessed = Date.now();
         return entry.graph;
     }

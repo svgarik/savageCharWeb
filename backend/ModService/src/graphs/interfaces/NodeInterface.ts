@@ -8,4 +8,5 @@ export interface NodeInterface {
     getNeighbors(): NodeInterface[]
     getCountParents(): number
     getId(): number | string
+    setValue(value: boolean | number): void
 }

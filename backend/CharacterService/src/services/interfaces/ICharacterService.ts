@@ -13,6 +13,7 @@ export interface ICharacterService
     createCharacter(createCharacter: CreateCharacterDto): Promise<ObjectLiteral>
 
     getCharacter(ownerId: number, id: number): Promise<ObjectLiteral>
+    getCharacterWithSkills(ownerId: number, id: number): Promise<ObjectLiteral>
     
     getMyCharacters(ownerId: number): Promise<ObjectLiteral[]>
     getOtherCharacters(ownerId: number): Promise<ObjectLiteral[]>

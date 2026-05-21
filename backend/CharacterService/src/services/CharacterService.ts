@@ -102,6 +102,38 @@ export class CharacterService implements ICharacterService
         return characterDB
     }
 
+    async getCharacterWithSkills(ownerId: number, id: number): Promise<ObjectLiteral> {
+        const characterDB = await this._characterRepository.findOne({
+            where: { id },
+            relations: {
+                description: true,
+                skills: { skill: true},
+                effects: true,
+                items: true,
+                race: true,
+                edges: true,
+                advances: true,
+            },
+            loadRelationIds: {
+                relations: [
+                    'edges.edge', 
+                    'effects.effect',
+                    'items.item',
+                    'race.edges'
+                ]
+            }
+        }) as Character
+
+        if (!characterDB)
+        {
+            throw new HttpError(404, 'Character not found!')
+        }
+
+        this._validator.isCharacterAvalible(ownerId, characterDB)
+
+        return characterDB
+    }
+
     async getMyCharacters(ownerId: number): Promise<ObjectLiteral[]> {
         const charactersDB = await this._characterRepository.find({ where: { playerId: ownerId } })
         return charactersDB
@@ -521,51 +553,88 @@ export class CharacterService implements ICharacterService
     async getCharEffects(ownerId: number, charId: number, type: EffectType): Promise<ObjectLiteral[]> {
         const character = await this._characterRepository.findOneBy({ id:charId }) as Character
         this._validator.isCharacterAvalible(ownerId, character)
-
-        const itemEffects = await this._effectRepository
-            .createQueryBuilder('effect')
-            .innerJoin('item_effects_effect', 'item_effects', 'item_effects.effectId = effect.id')
-            .innerJoin('item', 'item', 'item.id = item_effects.itemId')
-            .innerJoin('item.characters', 'charactersItem')
-            .innerJoin('charactersItem.character', 'character')
-            .where('effect.type = :type', { type })
-            .andWhere('character.id = :charId', { charId })
-            .andWhere('charactersItem.status = :status', { status: "equipped" })
+        
+        // 1. ЭФФЕКТЫ ОТ ПРЕДМЕТОВ
+        // Используем _itemToCharRepository
+        const itemAssocs = await this._itemToCharRepository
+            .createQueryBuilder('charItem')
+            .innerJoinAndSelect('charItem.item', 'item')
+            .innerJoinAndSelect('item.effects', 'effect')
             .leftJoinAndSelect('effect.conditions', 'conditions')
-            .getMany()
-
-        const edgeEffects = await this._effectRepository
-            .createQueryBuilder('effect')
-            .where('effect.type = :type', { type })
-            .innerJoin('edge_effects_effect', 'edge_effects', 'edge_effects.effectId = effect.id')
-            .innerJoin('edge', 'edge', 'edge.id = edge_effects.edgeId')
-            .innerJoin('character_edges_edge', 'character_edges', 'character_edges.edgeId = edge.id')
-            .innerJoin('character', 'character', 'character.id = character_edges.characterId')
-            .andWhere('character.id = :charId', { charId })
-            .leftJoinAndSelect('effect.conditions', 'conditions')
+            .where('charItem.characterId = :charId', { charId })
+            .andWhere('charItem.status = :status', { status: 'equipped' })
+            .andWhere('effect.type = :type', { type })
             .getMany();
 
-        const raceEdgeEffects = await this._effectRepository
-            .createQueryBuilder('effect')
-            .where('effect.type = :type', { type })
-            .innerJoin('edge_effects_effect', 'edge_effects', 'edge_effects.effectId = effect.id')
-            .innerJoin('edge', 'edge', 'edge.id = edge_effects.edgeId')
-            .innerJoin('race_edges_edge', 'race_edges', 'race_edges.edgeId = edge.id')
-            .innerJoin('race', 'race', 'race.id = race_edges.raceId')
-            .innerJoin('character', 'character', 'character.raceId = race.id')
-            .andWhere('character.id = :charId', { charId })
+        const items = itemAssocs.flatMap(charItem => 
+            charItem.item.effects.map(effect => ({
+                uniqueId: `char-${charId}-item-${charItem.id}-eff-${effect.id}`,
+                isActive: true, 
+                effect
+            }))
+        );
+
+        // 2. ЭФФЕКТЫ ОТ ЧЕРТ (EDGES)
+        // Используем _edgeToCharacterRepository
+        const edgeAssocs = await this._edgeToCharacterRepository
+            .createQueryBuilder('charEdge')
+            .innerJoinAndSelect('charEdge.edge', 'edge')
+            .innerJoinAndSelect('edge.effects', 'effect')
             .leftJoinAndSelect('effect.conditions', 'conditions')
+            .where('charEdge.characterId = :charId', { charId })
+            .andWhere('effect.type = :type', { type })
             .getMany();
 
-        const directEffects = await this._effectRepository
-            .createQueryBuilder('effect')
-            .where('effect.type = :type', { type })
-            .innerJoin('effect_to_character', 'characterEffect', 'characterEffect.effectId = effect.id')
-            .innerJoin('characterEffect.character', 'character')
-            .andWhere('character.id = :charId', { charId })
+        const edges = edgeAssocs.flatMap(charEdge => 
+            charEdge.edge.effects.map(effect => ({
+                uniqueId: `char-${charId}-edge-${charEdge.id}-eff-${effect.id}`,
+                isActive: charEdge.active, 
+                effect
+            }))
+        );
+
+        // 3. ЭФФЕКТЫ ОТ РАСОВЫХ ЧЕРТ
+        // Используем _characterRepository, так как пляшем от расы конкретного персонажа
+        const characterWithRace = await this._characterRepository
+            .createQueryBuilder('character')
+            .innerJoinAndSelect('character.race', 'race')
+            .innerJoinAndSelect('race.edges', 'edge')
+            .innerJoinAndSelect('edge.effects', 'effect')
             .leftJoinAndSelect('effect.conditions', 'conditions')
+            .where('character.id = :charId', { charId })
+            .andWhere('effect.type = :type', { type })
+            .getOne();
+
+        const raceEdges = [];
+        if (characterWithRace?.race?.edges) {
+            for (const edge of characterWithRace.race.edges) {
+                for (const effect of edge.effects) {
+                    raceEdges.push({
+                        uniqueId: `char-${charId}-race-${characterWithRace.race.id}-edge-${edge.id}-eff-${effect.id}`,
+                        isActive: true, 
+                        effect
+                    });
+                }
+            }
+        }
+
+        // 4. ПРЯМЫЕ ЭФФЕКТЫ НА ПЕРСОНАЖЕ
+        // Используем _effectToCharacterRepository
+        const directAssocs = await this._effectToCharacterRepository
+            .createQueryBuilder('charEffect')
+            .innerJoinAndSelect('charEffect.effect', 'effect')
+            .leftJoinAndSelect('effect.conditions', 'conditions')
+            .where('charEffect.characterId = :charId', { charId })
+            .andWhere('effect.type = :type', { type })
             .getMany();
 
-        return [...itemEffects, ...edgeEffects, ...raceEdgeEffects, ...directEffects]
+        const directs = directAssocs.map(charEffect => ({
+            uniqueId: `char-${charId}-eff-${charEffect.id}`,
+            isActive: charEffect.active, 
+            effect: charEffect.effect
+        }));
+
+        // Итоговый чистый массив, за который не стыдно перед комиссией
+        return [...items, ...edges, ...raceEdges, ...directs];
     }
 }

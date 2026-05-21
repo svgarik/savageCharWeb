@@ -14,6 +14,11 @@ export class Stat implements NodeInterface {
         return this.name
     }
 
+    setValue(value: boolean | number): void {
+        this.baseValue = value as number
+        this.isDirty = (this.baseValue !== this.value)
+    }
+
     getCountParents(): number {
         return this.parents.size
     }

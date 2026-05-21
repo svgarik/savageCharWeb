@@ -1,20 +1,25 @@
 import 'reflect-metadata';
-import { createExpressServer, useContainer as routingUseContainer } from 'routing-controllers';
-import { Container } from 'typedi';
-import { GraphController } from './controllers/GraphController';
+import express from "express"
+import { useExpressServer } from 'routing-controllers';
+import cors from 'cors';
 
-routingUseContainer(Container);
+let app = express()
+app.use(express.json())
+app.use(cors());
 
-const app = createExpressServer({
+const options = {
     routePrefix: "/mod/api",
-    cors: true,
-    controllers: [GraphController],
-    defaults: {
-        paramOptions: {
-            required: true,
-        },
-    },
-});
+    controllers: [
+        __dirname + "/controllers/*.ts"
+    ],
+    validation: true,
+    classTransformer: true,
+    defaultErrorHandler: true,
+};
+
+app = useExpressServer(app, options)
+
+
 
 
 const PORT = 3005;

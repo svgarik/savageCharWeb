@@ -44,16 +44,11 @@ const getRollVerdict = (dice, wild) => {
   }
   return 'Провал';
 };
-
-const goBack = () => {
-  router.back();
-};
 </script>
 
 <template>
   <BaseLayout>
     <div class="history-page">
-      <button @click="goBack" class="back-btn">← Назад к персонажу</button>
 
       <div class="history-header">
         <h1>📜 История бросков</h1>

@@ -16,6 +16,23 @@
 
     import DiceRollerModal from '@/components/DiceRollerModal.vue';
 
+    import useGraphsStore from '@/stores/graphs'; 
+
+    const graphsStore = useGraphsStore();
+
+    const normalizeAttrKey = (key) => key === 'strenght' ? 'strength' : key;
+
+    // Хелпер для получения модифицированного значения или отката к базе
+    const getModValue = (graphKey, baseValue) => {
+      const stat = graphsStore.getStat(char.value?.id, graphKey);
+      return stat ? stat.value : baseValue;
+    };
+
+    const getModEffects = (graphKey) => {
+      const stat = graphsStore.getStat(char.value?.id, graphKey);
+      return stat?.effects || [];
+    };
+
     const router = useRouter();
     const charStore = useCurrentCharacterStore();
     const skillsStore = useSkillsStore();
@@ -94,20 +111,27 @@
     // 4. Заглушки для API
     const updateSkillLevel = async (skill, newValue) => {
         console.log(`API Trigger: Навык ${skill.id} теперь ${newValue}`);
-        charStore.updateSkillLevel(skill.id, newValue, token.value)
+        await charStore.updateSkillLevel(skill.id, newValue, token.value)
+
+        const changerKey = `skill.${skill.name}.value`;
+        await graphsStore.recalculateGraph(char.value.id, changerKey, newValue, token.value);
     };
 
     const updateSkillBonus = async (skill, delta) => {
         console.log(skill)
         const newBonus = skill.bonus + delta;
         console.log(`API Trigger: Изменение бонуса навыка ${skill.id} на ${newBonus}`);
-        charStore.updateSkillBonus(skill.id, delta, token.value)
+        await charStore.updateSkillBonus(skill.id, delta, token.value)
+
+        const changerKey = `skill.${skill.name}.bonus`;
+        await graphsStore.recalculateGraph(char.value.id, changerKey, newBonus, token.value); 
     };
 
     onMounted(async () => {
         if (skillsStore.skills.length === 0) {
             await skillsStore.getSkills(token.value);
         }
+        if (graphsStore.graphs.length === 0 || graphsStore.graphs[0].charId !== charStore.character.id) await racesStore.createGraph(token.value);
     });
 
     const ATTRIBUTES_LIST = [
@@ -118,14 +142,28 @@
       { key: 'vigor', label: 'Выносливость (Vigor)', bonusKey: 'vigorBonus' },
     ];
 
-    const updateAttrValue = (attrKey, newVal) => {
+    const updateAttrValue = async (attrKey, newVal) => {
         console.log(`Attribute ${attrKey} updated to ${newVal}`);
-        charStore.updateAttrValue(attrKey, newVal, token.value)
+        await charStore.updateAttrValue(attrKey, newVal, token.value)
+
+        const cleanKey = attrKey === 'strenght' ? 'strength' : attrKey;
+        const changerKey = `attribute.${cleanKey}.value`;
+        
+        await graphsStore.recalculateGraph(char.value.id, changerKey, newVal, token.value);
     };
 
-    const updateAttrBonus = (bonusKey, delta) => {
-        charStore.updateAttrBonus(bonusKey, delta, token.value)
+    const updateAttrBonus = async (bonusKey, delta) => {
+        await charStore.updateAttrBonus(bonusKey, delta, token.value)
         console.log(`Bonus ${bonusKey} updated to ${char.value[bonusKey]}`);
+
+        const rawAttr = bonusKey.replace('Bonus', '');
+        const cleanKey = rawAttr === 'strenght' ? 'strength' : rawAttr;
+        const changerKey = `attribute.${cleanKey}.bonus`;
+
+        const newBonusValue = char.value[bonusKey];
+        console.log(`Bonus ${changerKey} updated to ${newBonusValue}`);
+        
+        await graphsStore.recalculateGraph(char.value.id, changerKey, newBonusValue, token.value);
     };
 
     const goBack = () => {
@@ -200,37 +238,53 @@
       
                     <!-- ПЛАШКА ХАРАКТЕРИСТИКИ (как заголовок группы) -->
                     <div class="row-with-roll-btn">
-                      <SkillItem 
-                        :name="attr.label"
-                        :level="char[attr.key]"
-                        :bonus="char[attr.bonusKey]"
-                        class="attribute-master-row"
-                        :is-attribute="true"
-                        
-                        @update-level="(newVal) => updateAttrValue(attr.key, newVal)"
-                        @inc-bonus="updateAttrBonus(attr.bonusKey, 1)"
-                        @dec-bonus="updateAttrBonus(attr.bonusKey, -1)"
-                      />
+                        <SkillItem 
+                          :name="attr.label"
+                          :level="getModValue(`attribute.${normalizeAttrKey(attr.key)}.value`, char[attr.key])"
+                          :bonus="getModValue(`attribute.${normalizeAttrKey(attr.key)}.bonus`, char[attr.bonusKey])"
+                          class="attribute-master-row"
+                          :is-attribute="true"
+                          
+                          @update-level="(newVal) => updateAttrValue(attr.key, newVal)"
+                          @inc-bonus="updateAttrBonus(attr.bonusKey, 1)"
+                          @dec-bonus="updateAttrBonus(attr.bonusKey, -1)"
+                        />
                       <button class="inline-roll-btn attr-roll" @click="openRoller(`Бросок: ${attr.label}`, char[attr.key], char[attr.bonusKey])" title="Бросить характеристику">🎲</button>
+                    </div>
+
+                    <div v-if="getModEffects(`attribute.${normalizeAttrKey(attr.key)}.value`).length" class="graph-breakdown-info">
+                      (базовое значение кости: d{{ char[attr.key] }}, применённые модификаторы: {{ getModEffects(`attribute.${normalizeAttrKey(attr.key)}.value`).join(', ') }})
+                    </div>
+
+                    <div v-if="getModEffects(`attribute.${normalizeAttrKey(attr.key)}.bonus`).length" class="graph-breakdown-info bonus-breakdown">
+                      (базовый бонус: {{ char[attr.bonusKey] > 0 ? '+' + char[attr.bonusKey] : char[attr.bonusKey] }}, применённые модификаторы: {{ getModEffects(`attribute.${normalizeAttrKey(attr.key)}.bonus`).join(', ') }})
                     </div>
 
                     <!-- СПИСОК НАВЫКОВ ЭТОЙ ХАРАКТЕРИСТИКИ -->
                     <div class="skills-sub-list">
                       <div v-for="skill in groupedSkills[attr.key]" :key="skill.id" class="row-with-roll-btn">
-                          <SkillItem 
-                            :name="skill.name"
-                            :level="skill.level"
-                            :bonus="skill.bonus"
-                            :is-selected="selectedSkill?.id === skill.id"
-                            :is-attribute="false"
-                            
-                            @select="selectedSkill = skill"
-                            @update-level="(newVal) => updateSkillLevel(skill, newVal)"
-                            @inc-bonus="updateSkillBonus(skill, 1)"
-                            @dec-bonus="updateSkillBonus(skill, -1)"
-                            @delete="handleDeleteSkill(skill.id)"
-                          />
+                            <SkillItem 
+                              :name="skill.name"
+                              :level="getModValue(`skill.${skill.name}.value`, skill.level)"
+                              :bonus="getModValue(`skill.${skill.name}.bonus`, skill.bonus)"
+                              :is-selected="selectedSkill?.id === skill.id"
+                              :is-attribute="false"
+                              
+                              @select="selectedSkill = skill"
+                              @update-level="(newVal) => updateSkillLevel(skill, newValue)"
+                              @inc-bonus="updateSkillBonus(skill, 1)"
+                              @dec-bonus="updateSkillBonus(skill, -1)"
+                              @delete="handleDeleteSkill(skill.id)"
+                            />
                           <button class="inline-roll-btn" @click="openRoller(`Бросок: ${skill.name}`, skill.level, skill.bonus)" title="Бросить навык">🎲</button>
+                          
+                          <div v-if="getModEffects(`skill.${skill.name}.value`).length" class="graph-breakdown-info skill-breakdown">
+                            (базовый навык: d{{ skill.level }}, применённые модификаторы: {{ getModEffects(`skill.${skill.name}.value`).join(', ') }})
+                          </div>
+
+                          <div v-if="getModEffects(`skill.${skill.name}.bonus`).length" class="graph-breakdown-info skill-breakdown bonus-breakdown">
+                            (базовый бонус: {{ skill.bonus > 0 ? '+' + skill.bonus : skill.bonus }}, применённые модификаторы: {{ getModEffects(`skill.${skill.name}.bonus`).join(', ') }})
+                          </div>
                       </div>
                     </div>
                   </div>
@@ -486,5 +540,24 @@
 .quick-roll-btn.run-btn:hover {
     background: #8a7a4a;
     color: white;
+}
+
+.graph-breakdown-info {
+    font-size: 0.75rem;
+    color: #8a7a4a;
+    background: #fffdf5;
+    padding: 4px 15px;
+    border-left: 2px solid #dccc94;
+    margin-top: -1px;
+    margin-bottom: 8px;
+    font-style: italic;
+}
+.graph-breakdown-info.skill-breakdown {
+    margin-left: 15px; /* Сдвиг, чтобы было на уровне подсписка навыков */
+}
+.graph-breakdown-info.bonus-breakdown {
+    border-left-color: #2e7d32; /* Зеленоватый оттенок для бонусов, выглядит аккуратно */
+    background: #f4fbf4;
+    color: #2e7d32;
 }
 </style>

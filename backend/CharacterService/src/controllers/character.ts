@@ -73,6 +73,13 @@ export class CharacterController{
     }
 
     @UseBefore(authMiddleware)
+    @Get("/:id/withskills")
+    async getCharacterWithSkills(@Req() request: RequestWithUserId, @Param('id') id: number)
+    {
+        return await this._service.getCharacterWithSkills(request.userId, id)
+    }
+
+    @UseBefore(authMiddleware)
     @Patch("/update/:id")
     async updateCharacter(@Req() request: RequestWithUserId, @Param('id') id: number, @Body() character: UpdateCharacterDto)
     {

@@ -1,9 +1,9 @@
 import 'reflect-metadata';
-import { Repository, ObjectLiteral, EntityTarget, DeepPartial, Not } from 'typeorm';
+import {  ObjectLiteral } from 'typeorm';
 
 
 import axios from 'axios';
-import { EffectType } from '../dtos/Effect';
+import { EffectType } from '../dtos/CalculatedEffectDto';
 
 export class CharacterService
 {
@@ -15,9 +15,9 @@ export class CharacterService
 
     async getCharacter(authToken: string, id: number): Promise<ObjectLiteral> {
         console.log(`${this.API_URL}/${id}`)
-        return (await axios.get(`${this.API_URL}/${id}`, {
+        return (await axios.get(`${this.API_URL}/${id}/withskills`, {
             headers: {
-              'Authorization': `Bearer ${authToken}`
+              'Authorization': `${authToken}`
             }
         })).data
     }
@@ -26,7 +26,7 @@ export class CharacterService
         console.log(`${this.API_URL}/${charId}/effects/${type}`)
         return (await axios.get(`${this.API_URL}/${charId}/effects/${type}`, {
             headers: {
-              'Authorization': `Bearer ${authToken}`
+              'Authorization': `${authToken}`
             }
         })).data
     }

@@ -9,14 +9,17 @@ import {
     Authorized // Если вы используете встроенную проверку ролей
 } from 'routing-controllers';
 import { Request } from 'express';
-import { Service } from 'typedi';
 import { GraphService } from '../services/GraphService'; // Путь к вашему сервису
+import { CalculateUpdateDto } from '../dtos/CalculateUpdateDto';
+import { diContainer } from '../di/DiСontainer';
 
-@Service()
 @Controller('/graphs')
 export class GraphController {
-    // Внедряем сервис через конструктор (предполагается использование typedi)
-    constructor(private graphService: GraphService) {}
+
+    graphService: GraphService
+    constructor() {
+        this.graphService = new GraphService(diContainer.graphStore)
+    }
 
     /**
      * Инициализация графа для персонажа
@@ -26,29 +29,32 @@ export class GraphController {
     async create(@Req() request: Request, @Param('charId') charId: number) {
         const authToken = request.headers['authorization'] as string;
         
-        await this.graphService.createGraph(authToken, charId);
-        
-        return { message: 'Graph created and stored successfully', charId };
+        const calculatedStats = await this.graphService.createGraph(authToken, charId);
+
+        return {
+            charId,
+            stats: calculatedStats
+        };
     }
 
     /**
      * Пересчет графа при изменении узла
      * PATCH /graphs/1/calculate/some-node-id
      */
-    @Patch('/:charId/calculate/:changer')
+    @Patch('/:charId/calculate')
     async calculate(
         @Req() request: Request,
         @Param('charId') charId: number,
-        @Param('changer') changer: string 
+        @Body() updateDto: CalculateUpdateDto
     ) {
+        console.log(this.graphService)
         const authToken = request.headers['authorization'] as string;
-
-        const changerValue = isNaN(Number(changer)) ? changer : Number(changer);
 
         const calculatedStats = await this.graphService.calculateGraph(
             authToken, 
             charId, 
-            changerValue
+            updateDto.changer,
+            updateDto.value
         );
 
         return {

@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { charactersApi, skillsApi } from '@/api'
+import { charactersApi } from '@/api'
 
 export const useCurrentCharacterStore = defineStore('character', {
   state: () => ({

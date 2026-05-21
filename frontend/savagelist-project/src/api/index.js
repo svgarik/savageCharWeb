@@ -8,7 +8,8 @@ import {
     itemsInstance,
     charactersInstance,
     racesInstance,
-    rollsInstance
+    rollsInstance,
+    graphsInstance
 } from "@/api/instances"
 import AuthApi from "@/api/auth"
 import UsersApi from "@/api/users"
@@ -20,6 +21,7 @@ import ItemsApi from "./items"
 import СharactersApi from "./characters"
 import RacesApi from "./races"
 import RollsApi from "./rolls"
+import GraphsApi from "./graphs"
 
 const authApi = new AuthApi(authInstance)
 const usersApi = new UsersApi(userInstance)
@@ -31,6 +33,7 @@ const itemsApi = new ItemsApi(itemsInstance)
 const charactersApi = new СharactersApi(charactersInstance)
 const racesApi = new RacesApi(racesInstance)
 const rollsApi = new RollsApi(rollsInstance)
+const graphsApi = new GraphsApi(graphsInstance)
 
 export {
     authApi,
@@ -42,5 +45,6 @@ export {
     itemsApi,
     racesApi,
     charactersApi,
-    rollsApi
+    rollsApi,
+    graphsApi
 }

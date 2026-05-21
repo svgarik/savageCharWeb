@@ -5,6 +5,19 @@
   import { storeToRefs } from 'pinia';
   import useSkillsStore from '@/stores/skills';
 
+  import useGraphsStore from '@/stores/graphs';
+
+  const graphsStore = useGraphsStore();
+
+  const getModValue = (graphKey, baseValue) => {
+    const stat = graphsStore.getStat(charStore.character?.id, graphKey);
+    return stat ? stat.value : baseValue;
+  };
+
+  const getModEffects = (graphKey) => {
+    return graphsStore.getStat(charStore.character?.id, graphKey)?.effects || [];
+  };
+
   const charStore = useCurrentCharacterStore();
   const char = computed(() => charStore.character);
   
@@ -16,22 +29,24 @@
 
   // Вычисление и форматирование кости Бега (Run)
   const formattedRun = computed(() => {
-    const rawRun = char.value?.run || 0;
+    const rawRun = getModValue('attribute.run', char.value?.run || 0);
     
     if (rawRun < 4) {
-      const bonus = Math.floor((rawRun - 4) / 2); // 2 к 1 вниз
+      const bonus = Math.floor((rawRun - 4) / 2);
       return `d4${bonus < 0 ? bonus : ''}`;
     }
     if (rawRun > 12) {
-      const bonus = Math.floor((rawRun - 12) / 2); // 2 к 1 вверх
+      const bonus = Math.floor((rawRun - 12) / 2);
       return `d12+${bonus}`;
     }
-    // Если между 4 и 12 (включая d5) — пишем как есть
-    return `d${rawRun}`;
+    return `d${rawRun}`
   });
 
   // Итоговая Защита (Parry): 2 + (Драка / 2) + Прибавка из БД
   const displayParry = computed(() => {
+
+    const graphParry = getModValue('attribute.parry', null);
+
     if (!char.value) return 2;
 
     const globalFightingSkills = skillsStore.skills?.filter(s => 
@@ -55,29 +70,37 @@
       : 0;
 
     // Итоговое значение: База (2) + Вклад навыка + Глобальный модификатор персонажа из БД
-    return 2 + maxFightingContribution + (char.value.parry || 0);
+    return 2 + maxFightingContribution + (graphParry || 0);
   });
 
   // Итоговая стойкость: Сумма (Броня)
   const displayToughness = computed(() => {
     if (!char.value) return '0 (0)';
 
-    const vigor = char.value.vigor || 4; 
-    const vigorBonus = char.value.vigorBonus || 0; 
+    const vigor = getModValue('attribute.vigor.value', char.value.vigor || 4); 
+    const vigorBonus = getModValue('attribute.vigor.bonus', char.value.vigorBonus || 0); 
+    
     
     // Базовая стойкость: 2 + половина кости Выносливости
     const baseToughness = 2 + Math.floor(vigor / 2) + Math.floor(vigorBonus / 2);
     
-    const dbBonus = char.value.toughness || 0;
-    const armor = char.value.armor || 0;
+    const dbBonus = getModValue('attribute.toughness.value', char.value.toughness || 0);
+    const armor = getModValue('attribute.armor', char.value.armor || 0);
     
     const totalToughness = baseToughness + dbBonus + armor;
     return `${totalToughness} (${armor})`;
   });
 
   // Методы прямого изменения базовых значений в сторе
-  const updateValue = (field, delta) => {
-      charStore.updateValue(field, delta, token.value)
+  const updateValue = async (field, delta) => {
+      await charStore.updateValue(field, delta, token.value)
+
+      const newValue = char.value?.[field]
+
+      const changerKey = `attribute.${field}`;
+      console.log(`Secondary stat ${changerKey} updated to ${newValue}. Recalculating...`);
+      
+      await graphsStore.recalculateGraph(char.value.id, changerKey, newValue, token.value);
   };
 </script>
 
@@ -90,9 +113,12 @@
         <span class="stat-label">Шаг (Pace)</span>
         <div class="stat-value-container">
           <button @click="updateValue('pace', -1)">−</button>
-          <span class="stat-number">{{ char.pace }}</span>
+          <span class="stat-number">{{ getModValue('attribute.pace', char.pace) }}</span>
           <button @click="updateValue('pace', 1)">+</button>
         </div>
+        <small v-if="getModEffects('attribute.pace').length" style="font-size: 0.65rem; color: #8a7a4a; text-align: center; margin-top: 4px;">
+          База: {{ char.pace }} ({{ getModEffects('attribute.pace').join(', ') }})
+        </small>
       </div>
 
       <div class="stat-box">

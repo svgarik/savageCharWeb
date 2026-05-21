@@ -1,12 +1,10 @@
 import 'reflect-metadata';
 import { CharacterService } from './CharacterService';
 import { Character } from '../dtos/Character';
-import { EffectDto, EffectType } from '../dtos/Effect';
+import { CharacterEffectWrapperDto, EffectType } from '../dtos/CalculatedEffectDto';
 import { Graphs } from '../graphs/graphs';
 import { GraphStore } from '../GraphStore';
-import { Service } from 'typedi';
 
-@Service()
 export class GraphService
 {
 
@@ -20,7 +18,7 @@ export class GraphService
         this._characterService = new CharacterService()
     }
 
-    private async prepareGraphData(authToken: string, charId: number): Promise<[Map<string, number>, EffectDto[]]> {
+    private async prepareGraphData(authToken: string, charId: number): Promise<[Map<string, number>, CharacterEffectWrapperDto[]]> {
         // Готовим статы
         const character = await this._characterService.getCharacter(authToken, charId) as Character
 
@@ -51,25 +49,46 @@ export class GraphService
             stats.set(`skill.${skill.skill.name}.bonus`, skill.bonus);
         });
 
-        const modifiers = await this._characterService.getCharEffects(authToken, charId, EffectType.Universal) as EffectDto[]
+        const modifiers = await this._characterService.getCharEffects(authToken, charId, EffectType.Universal) as CharacterEffectWrapperDto[]
 
         return [stats, modifiers]
     }
+
+    private getActiveEffectNames(stat: any): string[] {       
+        const parentsArray = Array.from(stat.parents)
+        
+        return parentsArray
+            .filter((mod: any) => mod && mod.active === true)
+            .map((mod: any) => mod.name || mod.effect?.name || 'Без названия');
+    };
 
     async createGraph(authToken: string, charId: number) {
         const [stats, modifiers] = await this.prepareGraphData(authToken, charId)
 
         const graph = new Graphs()
-        graph.initlGraph(stats, modifiers)
+        const result = graph.initlGraph(stats, modifiers)
 
         this._graphStore.save(charId, graph)
+
+        return Array.from(graph.statsMap, ([key, stat]) => {
+            const finalValue = result ? stat.value : stat.baseValue
+            
+            // Собираем массив строк с названиями эффектов для этого стата
+            const activeEffects = result ? this.getActiveEffectNames(stat) : []
+
+            return {
+                key,
+                value: finalValue,
+                effects: activeEffects
+            }
+        })
     }
 
-    async calculateGraph(authToken: string, charId: number, changer: string | number) {
+    async calculateGraph(authToken: string, charId: number, changer: string, updateValue: number | boolean) {
         let graph = this._graphStore.get(charId)
 
         if (graph === null) {
-            this.createGraph(authToken, charId)
+            await this.createGraph(authToken, charId)
             graph = this._graphStore.get(charId)
         }
 
@@ -83,12 +102,22 @@ export class GraphService
             throw new Error(`Node with id ${changer} not found!`);
         }
 
-        const result = graph.recalculateStats(targetNode);
+        targetNode.setValue(updateValue)
 
-        if (result) {
-            return Array.from(graph.statsMap, ([key, stat]) => [key, stat.value])
-        } else {
-            return Array.from(graph.statsMap, ([key, stat]) => [key, stat.baseValue])
-        }
+
+        const result = graph.recalculateStats(targetNode)
+
+        return Array.from(graph.statsMap, ([key, stat]) => {
+            const finalValue = result ? stat.value : stat.baseValue
+            
+            // Собираем массив строк с названиями эффектов для этого стата
+            const activeEffects = result ? this.getActiveEffectNames(stat) : []
+
+            return {
+                key,
+                value: finalValue,
+                effects: activeEffects
+            }
+        })
     }
 }

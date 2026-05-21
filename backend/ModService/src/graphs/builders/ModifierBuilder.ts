@@ -23,8 +23,13 @@ export class ModifierBuilder{
         return this
     }
 
-    public setId(value: number) {
+    public setId(value: string) {
         this.modifier.id = value
+        return this
+    }
+
+    public setName(value: string) {
+        this.modifier.name = value
         return this
     }
 

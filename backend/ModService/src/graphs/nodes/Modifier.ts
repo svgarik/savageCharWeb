@@ -4,7 +4,7 @@ import { Stat } from "./Stat";
 import { NodeInterface } from "../interfaces/NodeInterface";
 
 export class Modifier implements NodeInterface {
-    id: number = 0
+    id: string = ""
     name: String = ''
     conditions: ModifierFunction[] = []
     operations: ModifierFunction[] = []
@@ -99,8 +99,12 @@ export class Modifier implements NodeInterface {
         return path.get(this) !== this.active;
     }
 
-    getId(): number {
+    getId(): string {
         return this.id
+    }
+
+    setValue(value: boolean | number): void {
+        this.turnOn = value as boolean
     }
 
     getCountParents(): number {
@@ -113,15 +117,13 @@ export class Modifier implements NodeInterface {
 
     elevate(statsMap: Map<String, Stat>, path: Map<NodeInterface, boolean>): [boolean | null, [NodeInterface, boolean] | null] {
         let startStatus = this.active
-        this.active = this.elevateConditions(statsMap)
+        this.active = this.turnOn ? this.elevateConditions(statsMap) : this.turnOn
         
         if (startStatus != this.active) {
             this.stats.forEach((stat) => {
                 stat.isDirty = true
             })
         }
-
-        console.log("active", this.active, startStatus)
 
         if (startStatus || this.active) {
             if (this.cycleProtector(path)) {

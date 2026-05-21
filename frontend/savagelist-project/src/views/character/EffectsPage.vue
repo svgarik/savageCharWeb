@@ -13,6 +13,7 @@
     import useEdgesStore from '@/stores/edges';
     import useItemsStore from '@/stores/items';
     import useRacesStore from '@/stores/races';
+    import useGraphsStore from '@/stores/graphs';
 
     const router = useRouter();
     const charStore = useCurrentCharacterStore();
@@ -21,6 +22,7 @@
     const itemsStore = useItemsStore();
     const racesStore = useRacesStore();
     const userStore = useUserStore();
+    const graphsStore = useGraphsStore()
     const { token } = storeToRefs(userStore);
 
     const selectedEffectId = ref(null);
@@ -169,35 +171,81 @@
         return sortedGroups;
     });
 
-    // 2. ОБРАБОТЧИК ПЕРЕКЛЮЧЕНИЯ АКТИВНОСТИ
-    const handleToggleActive = async (effect) => {
-      const nextActiveState = !effect.active;
-      console.log(`Переключение активности для ${effect.sourceType} (ID: ${effect.instanceId}) на значение: ${nextActiveState}`);
+  // 2. ОБРАБОТЧИК ПЕРЕКЛЮЧЕНИЯ АКТИВНОСТИ
+  const handleToggleActive = async (target) => {
+      const charId = char.value.id;
+      const nextActiveState = !target.active;
+      const statusValue = nextActiveState ? 1 : 0;
+      const instanceId = target.instanceId;
 
-      if (effect.sourceType === 'item') {
-        const targetStatus = nextActiveState ? 'equipped' : 'moving';
-        await charStore.statusChange(effect.instanceId, targetStatus, token.value);
+      console.log(`Переключение активности для ${target.sourceType} (AssocID: ${instanceId}) на: ${nextActiveState}`);
+
+      // Массив ключей графа, которые нужно будет пересчитать
+      const changerKeys = [];
+
+      // --- 1. ОБНОВЛЕНИЕ БАЗЫ И СБОР КЛЮЧЕЙ ДЛЯ ГРАФА ---
+
+      if (target.sourceType === 'direct') {
+          if (typeof charStore.toggleEffectActive === 'function') {
+              await charStore.toggleEffectActive(instanceId, nextActiveState, token.value);
+          } else {
+              const found = char.value.effects.find(e => e.id === instanceId);
+              if (found) found.active = nextActiveState;
+          }
+          
+          // Для direct у нас нет связи со словарем, это чистый ID связи charEffect.id
+          // Ключ: char-{charId}-eff-{charEffect.id}
+          changerKeys.push(`char-${charId}-eff-${instanceId}`);
       }
 
-      else if (effect.sourceType === 'direct') {
-        if (typeof charStore.toggleEffectActive === 'function') {
-           await charStore.toggleEffectActive(effect.instanceId, nextActiveState, token.value);
-        } else {
-           const found = char.value.effects.find(e => e.id === effect.instanceId);
-           if (found) found.active = nextActiveState;
-        }
+      else if (target.sourceType === 'edge') {
+          // База
+          if (typeof charStore.toggleEdgeActive === 'function') {
+              await charStore.toggleEdgeActive(instanceId, nextActiveState, token.value);
+          } else {
+              const found = char.value.edges.find(e => e.id === instanceId);
+              if (found) found.active = nextActiveState;
+          }
+
+          // Ищем объект связи в персонаже
+          const assoc = char.value.edges.find(e => e.id === instanceId);
+          // Ищем саму черту в edgesStore. Благодаря loadRelationIds, её эффекты уже лежат там!
+          const edgeDict = edgesStore.edges.find(e => e.id === assoc?.edgeId);
+          
+          if (edgeDict && edgeDict.effects) {
+              // Генерируем ключ для каждого ID эффекта, который лежал в массиве
+              // Ключ: char-{charId}-edge-{charEdge.id}-eff-{effect.id}
+              edgeDict.effects.forEach(effId => {
+                  changerKeys.push(`char-${charId}-edge-${instanceId}-eff-${effId}`);
+              });
+          }
       }
 
-      else if (effect.sourceType === 'edge') {
-        // Для преимуществ (проверь название экшена в своем сторе, например toggleEdge)
-        if (typeof charStore.toggleEdgeActive === 'function') {
-           await charStore.toggleEdgeActive(effect.instanceId, nextActiveState, token.value);
-        } else {
-           const found = char.value.edges.find(e => e.id === effect.instanceId);
-           if (found) found.active = nextActiveState;
-        }
+      else if (target.sourceType === 'item') {
+          // База
+          const targetStatus = nextActiveState ? 'equipped' : 'moving';
+          await charStore.statusChange(instanceId, targetStatus, token.value);
+
+          // Ищем предмет в инвентаре персонажа
+          const assoc = char.value.items.find(i => i.id === instanceId);
+          // Ищем базовый предмет в itemsStore
+          const itemDict = itemsStore.items.find(i => i.id === assoc?.itemId);
+          
+          if (itemDict && itemDict.effects) {
+              // Ключ: char-{charId}-item-{charItem.id}-eff-{effect.id}
+              itemDict.effects.forEach(effId => {
+                  changerKeys.push(`char-${charId}-item-${instanceId}-eff-${effId}`);
+              });
+          }
       }
-    };
+
+      if (changerKeys.length > 0) {
+          console.log(`Отправляем в граф ключи:`, changerKeys);
+          for (const key of changerKeys) {
+              await graphsStore.recalculateGraph(charId, key, statusValue, token.value);
+          }
+      }
+  };
 
     const handleNextRound = async () => {
       console.log("⏱️ Симуляция следующего раунда: уменьшаем счетчики активных эффектов");
@@ -244,6 +292,7 @@
         if (edgesStore.edges.length === 0) await edgesStore.getEdges(token.value);
         if (itemsStore.items.length === 0) await itemsStore.getItems(token.value);
         if (racesStore.races.length === 0) await racesStore.getRaces(token.value);
+        if (graphsStore.graphs.length === 0 || graphsStore.graphs[0].charId !== charStore.character.id) await racesStore.createGraph(token.value);
     });
 
     const goBack = () => { router.push({ name: 'effects' }); };

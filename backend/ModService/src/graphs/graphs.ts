@@ -6,7 +6,7 @@ import { Modifier } from "./nodes/Modifier";
 import { ModifierFunction } from "./nodes/ModifierFunction";
 import { Stat } from "./nodes/Stat";
 import { parse } from 'mathjs';
-import { EffectDto } from "../dtos/Effect"
+import { CharacterEffectWrapperDto } from "../dtos/CalculatedEffectDto"
 
 export class Graphs {
     statsMap: Map<String, Stat> = new Map;
@@ -33,12 +33,12 @@ export class Graphs {
         return stat
     }
 
-    private addModifierNode(effect: EffectDto): Modifier {
+    private addModifierNode(effect: CharacterEffectWrapperDto): Modifier {
         const modBuilder = new ModifierBuilder()
         const conditions: ModifierFunction[] = []
         const operations: ModifierFunction[] = []
 
-        effect.conditions.forEach( (condition) => {
+        effect.effect.conditions.forEach( (condition) => {
             const builder = new ModifierFunctionBuilder()
             
             const formula = parse(condition.value)
@@ -64,12 +64,13 @@ export class Graphs {
 
 
         const modifier = modBuilder
-                .setId(effect.id)
-                .setTurnState(true) // кстати, надо тут добавить проброс активен ли эффект или нет сейчас для главного сервиса
+                .setId(effect.uniqueId)
+                .setTurnState(effect.isActive)
+                .setName(effect.effect.name)
                 .setConditions(conditions)
                 .setOperations(operations)
                 .build()
-
+        
         this.nodes.push(modifier)
 
         return modifier
@@ -85,7 +86,7 @@ export class Graphs {
         queue.push(newItem);
     }
 
-    public initlGraph(stats: Map<string, number>, effects: EffectDto[]): Boolean {
+    public initlGraph(stats: Map<string, number>, effects: CharacterEffectWrapperDto[]): Boolean {
         stats.forEach((value, key) => {
             const stat = this.addStatNode(key, value)
             this.statsMap.set(key, stat)
@@ -136,7 +137,6 @@ export class Graphs {
        
         const queue: QueueItem[] = [{ node: rootNode, path: new Map() }]
         var iterration = 0
-        console.log("start")
         while (queue.length > 0 && iterration < 50000) {
 
 
@@ -173,7 +173,6 @@ export class Graphs {
             return [false, new Set()]
         }
 
-        console.log("unstart", iterration)
         return [true, new Set()]
     }
 
@@ -182,7 +181,7 @@ export class Graphs {
         const queue: QueueItem[] = [{ node: rootNode, path: new Map() }]
         var iterration = 0
 
-        while (queue.length > 0 || iterration < 50000) {
+        while (queue.length > 0 && iterration < 50000) {
             const { node, path } = queue.shift()!
 
             // Тут вот что: Стат не обновляет путь и возвращает true для продолжения только, если поменялся
