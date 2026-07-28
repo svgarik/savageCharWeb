@@ -46,13 +46,13 @@
 
   const submitForm = () => {
     if (!formData.name || !formData.type) return;
-    
-    const payload = props.initialData 
-      ? { ...formData, id: props.initialData.id } 
+
+    const payload = props.initialData
+      ? { ...formData, id: props.initialData.id }
       : { ...formData };
 
     emit('submit', payload);
-    
+
     if (!props.initialData) resetFields(formData);
   };
 
@@ -84,15 +84,15 @@
     <div class="card-header">
       <h2>{{ initialData ? 'Редактирование черты' : 'Новая черта' }}</h2>
     </div>
-    
+
     <form @submit.prevent="submitForm" class="form-body">
       <div class="form-group">
         <label>Название</label>
-        <input 
-          v-model="formData.name" 
-          type="text" 
-          placeholder="Наименование" 
-          required 
+        <input
+          v-model="formData.name"
+          type="text"
+          placeholder="Наименование"
+          required
           autofocus
         />
       </div>
@@ -107,11 +107,11 @@
           <option value="raceHindrances">Расовый изъян (Race Hindrance)</option>
         </select>
       </div>
-      
+
       <div class="form-group">
         <label>Описание</label>
-        <textarea 
-          v-model="formData.description" 
+        <textarea
+          v-model="formData.description"
           placeholder=""
           rows="5"
         ></textarea>
@@ -131,7 +131,7 @@
               </span>
               <button
                 type="button"
-                class="btn-delete-small" 
+                class="btn-delete-small"
                 @click.stop="handleDeleteEffect(effect.id)"
                 title="Удалить эффект"
               >
@@ -142,8 +142,8 @@
         </transition>
       </div>
 
-      <EntitySelector 
-        :items="effectsStore.effects" 
+      <EntitySelector
+        :items="effectsStore.effects"
         :already-selected-ids="formData.effects"
         label="+ Добавить эффект"
         placeholder="Поиск эффекта по названию..."
@@ -159,8 +159,8 @@
     <Teleport to="body">
       <div v-if="selectedEffect" class="modal-overlay" @click.self="selectedEffect = null">
         <div class="modal-content">
-          <EffectDetail 
-            v-bind="selectedEffect" 
+          <EffectDetail
+            v-bind="selectedEffect"
             @hide="selectedEffect = null"
             :actionHide="true"
           />

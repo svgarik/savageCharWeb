@@ -20,7 +20,7 @@ const useRacesStore = defineStore('races', {
 
       // if (this.races.length > 0 && this.lastUpdated && (now - this.lastUpdated < this.ttl)) {
       //   console.log('Навыки уже есть в сторе, пропускаем загрузку');
-      //   return; 
+      //   return;
       // }
 
       const response = await racesApi.getRaces(token)
@@ -36,14 +36,14 @@ const useRacesStore = defineStore('races', {
       console.log(`Привет из хранилища`)
       console.log(data)
 
-      const { egdes, ...raceData } = data;
-      
+      const { edges, ...raceData } = data;
+
       const response = await racesApi.createRace(raceData, token)
 
-      if (egdes.length) {
-        await this.giveEgdes(token, response.data.id, egdes)
+      if (edges.length) {
+        await this.giveEdges(token, response.data.id, edges)
       }
-      
+
       console.log(response.data)
 
       this.races.push(response.data)
@@ -55,23 +55,23 @@ const useRacesStore = defineStore('races', {
       console.log(`Привет из хранилища ${this.races}`)
       console.log(`Привет из хранилища ${data}`)
 
-      const { egdes, ...raceData } = data;
+      const { edges, ...raceData } = data;
 
       const updatingRace = this.races.find(race => race.id === raceData.id);
       console.log(updatingRace)
       if (!updatingRace) return;
-      const currentIds = updatingRace.egdes
+      const currentIds = updatingRace.edges
 
-      const idsToDelete = currentIds.filter(id => !egdes.includes(id));
+      const idsToDelete = currentIds.filter(id => !edges.includes(id));
 
-      console.log(idsToDelete, "idsToDelete", currentIds, egdes)
+      console.log(idsToDelete, "idsToDelete", currentIds, edges)
 
-      if (idsToDelete) {
-        await this.deleteEgdes(token, raceData.id, idsToDelete)
+      if (idsToDelete.length) {
+        await this.deleteEdges(token, raceData.id, idsToDelete)
       }
 
-      if (egdes.length) {
-        await this.giveEgdes(token, raceData.id, egdes)
+      if (edges.length) {
+        await this.giveEdges(token, raceData.id, edges)
       }
 
       const response = await racesApi.updateRace(raceData, token)
@@ -89,39 +89,39 @@ const useRacesStore = defineStore('races', {
 
     async deleteRace(id, token) {
       console.log(`Привет из хранилища, удаление ${id}`)
-      
+
       const response = await racesApi.deleteRace(id, token)
-      
+
       this.races = this.races.filter(race => race.id !== id);
-      
+
       console.log(response.data)
     },
 
-    async deleteEgdes(token, id, ids) {
+    async deleteEdges(token, id, ids) {
 
       console.log(`Привет из хранилища, удаление ${ids} из ${id}`)
       const toRemove = Array.isArray(ids) ? ids : [ids];
-  
-      await racesApi.deleteEgdes(id, toRemove, token);
+
+      await racesApi.deleteEdges(id, toRemove, token);
 
       const race = this.races.find(e => e.id === id);
       if (race) {
-        race.egdes = race.egdes.filter(egdeId => !toRemove.includes(egdeId));
+        race.edges = race.edges.filter(egdeId => !toRemove.includes(egdeId));
       } else {
         console.warn(`Race с id ${id} не найден в хранилище`);
       }
     },
 
-    async giveEgdes(token, id, ids) {
+    async giveEdges(token, id, ids) {
       const toAdd = Array.isArray(ids) ? ids : [ids];
-  
-      await racesApi.giveEgdes(id, toAdd, token);
+
+      await racesApi.giveEdges(id, toAdd, token);
 
       const race = this.races.find(e => e.id === id);
       if (race) {
-        const combined = [...race.egdes, ...toAdd];
-        race.egdes = [...new Set(combined)];
-        console.log(race.egdes, "race.egdes")
+        const combined = [...race.edges, ...toAdd];
+        race.edges = [...new Set(combined)];
+        console.log(race.edges, "race.edges")
       } else {
         console.warn(`Race с id ${id} не найден в хранилище`);
       }
@@ -133,7 +133,7 @@ const useRacesStore = defineStore('races', {
     enabled: true,
     strategies: [
       {
-        key: 'race-store', 
+        key: 'race-store',
         storage: localStorage,
       }
   ]}

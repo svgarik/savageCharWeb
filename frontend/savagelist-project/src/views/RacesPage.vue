@@ -79,17 +79,17 @@
   <BaseLayout>
     <div class="races-page">
       <div :class="['races-layout', { 'is-split': selectedRace || isCreating }]">
-        
+
         <!-- ЛЕВАЯ КОЛОНКА: Список и поиск -->
         <div class="races-list-container">
           <div class="list-header">
             <h1>Расы</h1>
-            
+
             <div class="search-wrapper">
-              <input 
-                v-model="searchQuery" 
-                type="text" 
-                placeholder="Поиск по названию..." 
+              <input
+                v-model="searchQuery"
+                type="text"
+                placeholder="Поиск по названию..."
                 class="search-input"
               />
               <span v-if="searchQuery" class="clear-search" @click="searchQuery = ''">×</span>
@@ -98,14 +98,14 @@
 
           <!-- Список групп -->
           <div class="list-items">
-              <RaceItem 
-                v-for="race in filteredRaces" 
-                :key="race.id" 
+              <RaceItem
+                v-for="race in filteredRaces"
+                :key="race.id"
                 :name="race.name"
                 :class="{ 'is-selected': selectedRace?.id === race.id }"
                 @select="selectRace(race)"
               />
-            
+
             <div v-if="Object.keys(filteredRaces).length === 0" class="no-results">
               Ничего не найдено
             </div>
@@ -113,20 +113,20 @@
 
           <button class="add-race-btn" @click="startCreating">
             <span class="plus-icon">+</span>
-            Создать новую черту
+            Создать новую расу
           </button>
         </div>
 
         <!-- ПРАВАЯ КОЛОНКА: Форма или Детали -->
         <div class="races-detail-container">
-          <RaceForm 
+          <RaceForm
             v-if="isCreating || isEditing"
             :initialData="isEditing ? selectedRace : null"
             @cancel="cancelSubmit"
             @submit="handleSubmit"
           />
 
-          <RaceDetail 
+          <RaceDetail
             v-else-if="selectedRace"
             :id = "selectedRace.id"
             :title="selectedRace.name"
@@ -150,16 +150,16 @@
     }
     .races-layout {
       display: flex;
-      gap: 40px; 
+      gap: 40px;
       min-height: 400px;
       transition: all 0.3s ease;
     }
     .races-list-container {
-      flex: 1; 
+      flex: 1;
       display: flex;
       flex-direction: column;
     }
-    .races-detail-container { 
+    .races-detail-container {
       flex: 0;
       width: 0;
       opacity: 0;

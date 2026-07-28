@@ -30,7 +30,6 @@
   const formData = reactive({
     name: '',
     description: '',
-    type: '',
     edges: []
   })
 
@@ -39,20 +38,19 @@
     if (props.initialData) {
       formData.name = props.initialData.name;
       formData.description = props.initialData.description;
-      formData.type = props.initialData.type;
       formData.edges = [...props.initialData.edges]
     }
   });
 
   const submitForm = () => {
-    if (!formData.name || !formData.type) return;
-    
-    const payload = props.initialData 
-      ? { ...formData, id: props.initialData.id } 
+    if (!formData.name) return;
+
+    const payload = props.initialData
+      ? { ...formData, id: props.initialData.id }
       : { ...formData };
 
     emit('submit', payload);
-    
+
     if (!props.initialData) resetFields(formData);
   };
 
@@ -83,25 +81,25 @@
 <template>
   <div class="race-form-card">
     <div class="card-header">
-      <h2>{{ initialData ? 'Редактирование черты' : 'Новая черта' }}</h2>
+      <h2>{{ initialData ? 'Редактирование расы' : 'Новая раса' }}</h2>
     </div>
-    
+
     <form @submit.prevent="submitForm" class="form-body">
       <div class="form-group">
         <label>Название</label>
-        <input 
-          v-model="formData.name" 
-          type="text" 
-          placeholder="Наименование" 
-          required 
+        <input
+          v-model="formData.name"
+          type="text"
+          placeholder="Наименование"
+          required
           autofocus
         />
       </div>
-      
+
       <div class="form-group">
         <label>Описание</label>
-        <textarea 
-          v-model="formData.description" 
+        <textarea
+          v-model="formData.description"
           placeholder=""
           rows="5"
         ></textarea>
@@ -109,7 +107,7 @@
 
       <div v-if="formData.edges?.length" class="edges-section">
         <div class="edges-header" @click="isEdgesExpanded = !isEdgesExpanded">
-          <span>Эффекты ({{ formData.edges.length }})</span>
+          <span>Черты ({{ formData.edges.length }})</span>
           <span class="arrow">{{ isEdgesExpanded ? '▼' : '▶' }}</span>
         </div>
 
@@ -121,9 +119,9 @@
               </span>
               <button
                 type="button"
-                class="btn-delete-small" 
+                class="btn-delete-small"
                 @click.stop="handleDeleteEdge(edge.id)"
-                title="Удалить черту"
+                title="Удалить расу"
               >
                 ×
               </button>
@@ -132,8 +130,8 @@
         </transition>
       </div>
 
-      <EntitySelector 
-        :items="edgesStore.edges" 
+      <EntitySelector
+        :items="edgesStore.edges"
         :already-selected-ids="formData.edges"
         label="+ Добавить черту"
         placeholder="Поиск черты по названию..."
@@ -142,14 +140,14 @@
 
       <div class="form-actions">
         <button type="button" class="btn-cancel" @click="$emit('cancel')">Отмена</button>
-        <button type="submit" class="btn-create">{{ initialData ? 'Сохранить изменения' : 'Создать черту' }}</button>
+        <button type="submit" class="btn-create">{{ initialData ? 'Сохранить изменения' : 'Создать расу' }}</button>
       </div>
     </form>
 
     <Teleport to="body">
       <div v-if="selectedEdge" class="modal-overlay" @click.self="selectedEdge = null">
         <div class="modal-content">
-          <EdgeDetail 
+          <EdgeDetail
             v-bind="selectedEdge"
             :id = "selectedEdge.id"
             :title="selectedEdge.name"

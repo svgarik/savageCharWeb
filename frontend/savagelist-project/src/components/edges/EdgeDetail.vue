@@ -41,7 +41,7 @@
       selectedEffect.value = effect; // Сразу открываем модалку, которую мы верстали
     }
 </script>
-    
+
 <template>
   <div class="edge-detail-card">
     <div class="card-header">
@@ -89,7 +89,7 @@
     </Teleport>
   </div>
 </template>
-    
+
 <style scoped>
   .detail-actions {
       display: flex;
@@ -107,14 +107,14 @@
   }
   .btn-delete:hover { border-color: #e57373; color: #e57373; }
   .btn-edit:hover { background: #fdfaf0; }
-  
+
   .edge-detail-card {
     background: white;
-    border-radius: 6px; 
+    border-radius: 6px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
     position: sticky;
     top: 20px;
-    padding: 0; 
+    padding: 0;
     overflow: hidden;
     border: none;
   }
@@ -162,7 +162,7 @@
   .hide-btn:hover {
     background: #cbb87a;
   }
-  
+
   /* Стили карточки черты */
   .edge-detail-card {
     background: #fff;

@@ -41,7 +41,7 @@
       selectedEdge.value = edge; // Сразу открываем модалку, которую мы верстали
     }
 </script>
-    
+
 <template>
   <div class="race-detail-card">
     <div class="card-header">
@@ -79,8 +79,12 @@
     <Teleport to="body">
       <div v-if="selectedEdge" class="modal-overlay" @click.self="selectedEdge = null">
         <div class="modal-content">
-          <EdgeDetail 
-            v-bind="selectedEdge" 
+          <EdgeDetail
+            v-bind="selectedEdge"
+            :id = "selectedEdge.id"
+            :title="selectedEdge.name"
+            :description="selectedEdge.description"
+            :effectIds="selectedEdge.effects"
             @hide="selectedEdge = null"
             :actionHide="true"
           />
@@ -89,7 +93,7 @@
     </Teleport>
   </div>
 </template>
-    
+
 <style scoped>
   .detail-actions {
       display: flex;
@@ -107,14 +111,14 @@
   }
   .btn-delete:hover { border-color: #e57373; color: #e57373; }
   .btn-edit:hover { background: #fdfaf0; }
-  
+
   .race-detail-card {
     background: white;
-    border-radius: 6px; 
+    border-radius: 6px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
     position: sticky;
     top: 20px;
-    padding: 0; 
+    padding: 0;
     overflow: hidden;
     border: none;
   }
@@ -162,7 +166,7 @@
   .hide-btn:hover {
     background: #cbb87a;
   }
-  
+
   /* Стили карточки черты */
   .race-detail-card {
     background: #fff;

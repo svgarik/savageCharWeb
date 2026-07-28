@@ -21,7 +21,7 @@ const useEdgesStore = defineStore('edges', {
 
       // if (this.edges.length > 0 && this.lastUpdated && (now - this.lastUpdated < this.ttl)) {
       //   console.log('Навыки уже есть в сторе, пропускаем загрузку');
-      //   return; 
+      //   return;
       // }
 
       const response = await edgesApi.getEdges(token)
@@ -43,7 +43,7 @@ const useEdgesStore = defineStore('edges', {
       if (effects.length) {
         await this.giveEffects(token, response.data.id, effects)
       }
-      
+
       console.log(response.data)
 
       this.edges.push(response.data)
@@ -88,11 +88,11 @@ const useEdgesStore = defineStore('edges', {
 
     async deleteEdge(id, token) {
       console.log(`Привет из хранилища, удаление ${id}`)
-      
+
       const response = await edgesApi.deleteEdge(id, token)
-      
+
       this.edges = this.edges.filter(edge => edge.id !== id);
-      
+
       console.log(response.data)
     },
 
@@ -100,7 +100,7 @@ const useEdgesStore = defineStore('edges', {
 
       console.log(`Привет из хранилища, удаление ${ids} из ${id}`)
       const toRemove = Array.isArray(ids) ? ids : [ids];
-  
+
       await edgesApi.deleteEffects(id, toRemove, token);
 
       const edge = this.edges.find(e => e.id === id);
@@ -113,7 +113,7 @@ const useEdgesStore = defineStore('edges', {
 
     async giveEffects(token, id, ids) {
       const toAdd = Array.isArray(ids) ? ids : [ids];
-  
+
       await edgesApi.giveEffects(id, toAdd, token);
 
       const edge = this.edges.find(e => e.id === id);
@@ -128,11 +128,11 @@ const useEdgesStore = defineStore('edges', {
 
     getEdgeById(id) {
       console.log(`Привет из хранилища, получение эффекта ${id}`)
-      
+
       const edge = this.edges.find(edge => edge.id === id);
-      
+
       console.log(edge)
-      
+
       console.log("Привет из хранилища", edge)
 
       return edge
@@ -144,7 +144,7 @@ const useEdgesStore = defineStore('edges', {
     enabled: true,
     strategies: [
       {
-        key: 'edge-store', 
+        key: 'edge-store',
         storage: localStorage,
       }
   ]}

@@ -51,7 +51,7 @@ class RacesApi {
             url: `/edges/delete/`,
             data: {
                 entityId: id,
-                edgesId: ids
+                effectsId: ids
             },
             headers: {
                 'Authorization': `Bearer ${authToken}`
@@ -65,7 +65,7 @@ class RacesApi {
             url: `/edges/give`,
             data: {
                 entityId: id,
-                edgesId: ids
+                effectsId: ids
             },
             headers: {
                 'Authorization': `Bearer ${authToken}`
