@@ -79,10 +79,10 @@
       const filtered = edgesStore.edges.filter(edge => {
           return edge.name.toLowerCase().includes(query);
       });
-      
+
       filtered.forEach(edge => {
-          const type = edge.type || 'other'; 
-          
+          const type = edge.type || 'other';
+
           if (!groups[type]) {
               groups[type] = [];
           }
@@ -105,18 +105,18 @@
   <BaseLayout>
     <div class="edges-page">
       <div :class="['edges-layout', { 'is-split': selectedEdge || isCreating }]">
-        
+
         <!-- ЛЕВАЯ КОЛОНКА: Список и поиск -->
         <div class="edges-list-container">
           <div class="list-header">
             <button v-if="currentCharacterStore.selectedId" @click="goToChar" class="back-btn">← К списку черт персонажа</button>
             <h1>Черты</h1>
-            
+
             <div class="search-wrapper">
-              <input 
-                v-model="searchQuery" 
-                type="text" 
-                placeholder="Поиск по названию..." 
+              <input
+                v-model="searchQuery"
+                type="text"
+                placeholder="Поиск по названию..."
                 class="search-input"
               />
               <span v-if="searchQuery" class="clear-search" @click="searchQuery = ''">×</span>
@@ -127,15 +127,15 @@
           <div class="list-items">
             <div v-for="(edges, attrKey) in groupedEdges" :key="attrKey" class="attribute-group">
               <h3 class="attribute-title">{{ edgeTypeLabels[attrKey] || 'Прочее' }}</h3>
-              <EdgeItem 
-                v-for="edge in edges" 
-                :key="edge.id" 
+              <EdgeItem
+                v-for="edge in edges"
+                :key="edge.id"
                 :name="edge.name"
                 :class="{ 'is-selected': selectedEdge?.id === edge.id }"
                 @select="selectEdge(edge)"
               />
             </div>
-            
+
             <div v-if="Object.keys(groupedEdges).length === 0" class="no-results">
               Ничего не найдено
             </div>
@@ -149,19 +149,19 @@
 
         <!-- ПРАВАЯ КОЛОНКА: Форма или Детали -->
         <div class="edges-detail-container">
-          <EdgeForm 
+          <EdgeForm
             v-if="isCreating || isEditing"
             :initialData="isEditing ? selectedEdge : null"
             @cancel="cancelSubmit"
             @submit="handleSubmit"
           />
 
-          <EdgeDetail 
+          <EdgeDetail
             v-else-if="selectedEdge"
             :id = "selectedEdge.id"
             :title="selectedEdge.name"
             :description="selectedEdge.description"
-            :effectIds="selectedEdge.effects"
+            :effectIds="selectedEdge.effects.effects"
             @hide="selectedEdge = null"
             @edit="startEditing"
             @delete="handleDelete(selectedEdge.id)"
@@ -180,16 +180,16 @@
     }
     .edges-layout {
       display: flex;
-      gap: 40px; 
+      gap: 40px;
       min-height: 400px;
       transition: all 0.3s ease;
     }
     .edges-list-container {
-      flex: 1; 
+      flex: 1;
       display: flex;
       flex-direction: column;
     }
-    .edges-detail-container { 
+    .edges-detail-container {
       flex: 0;
       width: 0;
       opacity: 0;

@@ -23,6 +23,7 @@
     const selectedEffect = ref(null);
 
     const edgeEffects = computed(() => {
+      console.log(props)
       return props.effectIds
         .map(id => effectsStore.getEffectById(id))
         .filter(e => e);
@@ -79,8 +80,8 @@
     <Teleport to="body">
       <div v-if="selectedEffect" class="modal-overlay" @click.self="selectedEffect = null">
         <div class="modal-content">
-          <EffectDetail 
-            v-bind="selectedEffect" 
+          <EffectDetail
+            v-bind="selectedEffect"
             @hide="selectedEffect = null"
             :actionHide="true"
           />

@@ -128,7 +128,7 @@ export class ServicesValidator
             }
         }) as Edge
           
-        const idsOfEdge = edge.effects.map(effect => effect.id)
+        const idsOfEdge = edge.edgeEffects.map(effect => effect.id)
 
         const allIdsExist = ids.every(id => idsOfEdge.includes(id));
         if (!allIdsExist)

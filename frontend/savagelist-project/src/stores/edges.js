@@ -105,7 +105,7 @@ const useEdgesStore = defineStore('edges', {
 
       const edge = this.edges.find(e => e.id === id);
       if (edge) {
-        edge.effects = edge.effects.filter(effectId => !toRemove.includes(effectId));
+        edge.effects = edge.effects.filter(edgeEffectsId => !toRemove.includes(edgeEffectsId));
       } else {
         console.warn(`Edge с id ${id} не найден в хранилище`);
       }
@@ -114,12 +114,12 @@ const useEdgesStore = defineStore('edges', {
     async giveEffects(token, id, ids) {
       const toAdd = Array.isArray(ids) ? ids : [ids];
 
-      await edgesApi.giveEffects(id, toAdd, token);
-
+      const effects = await edgesApi.giveEffects(id, toAdd, token);
       const edge = this.edges.find(e => e.id === id);
+
       if (edge) {
-        const combined = [...edge.effects, ...toAdd];
-        edge.effects = [...new Set(combined)];
+        const combined = [...edge.effects, ...effects];
+        edge.effects = [...combined)];
         console.log(edge.effects, "edge.effects")
       } else {
         console.warn(`Edge с id ${id} не найден в хранилище`);

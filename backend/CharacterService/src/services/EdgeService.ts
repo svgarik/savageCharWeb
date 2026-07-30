@@ -4,6 +4,7 @@ import { Repository, ObjectLiteral, EntityTarget, DeepPartial } from 'typeorm';
 import dataSource from '../config/data-source';
 import BaseCrudService from './BaseCrudService';
 import { Edge } from '../models/Edge';
+import { EdgeEffectsEffect } from '../models/EdgeEffectsEffect'
 import { IEdgeService } from './interfaces/IEdgeService';
 import { ServicesValidator } from '../validators/ServicesValidator';
 import { HttpError } from 'routing-controllers';
@@ -13,17 +14,19 @@ export class EdgeService extends BaseCrudService implements IEdgeService {
 
     _validator: ServicesValidator
     _effectRepository: Repository<ObjectLiteral>
+    _effectToEdgeRepository: Repository<ObjectLiteral>
     constructor()
     {
         super(Edge)
         this._validator = new ServicesValidator()
         this._effectRepository = dataSource.getRepository(Effect)
+        this._effectToEdgeRepository = dataSource.getRepository(EdgeEffectsEffect)
     }
 
     async getAllWithEffects() {
         const effects = await this._repository.find({
             loadRelationIds: {
-                relations: ['effects']
+                relations: ['edgeEffects, edgeEffects.effect']
             }
         });
         return effects
@@ -35,7 +38,7 @@ export class EdgeService extends BaseCrudService implements IEdgeService {
         return this._repository.findOne({
             where: { id: (results as any).id },
             loadRelationIds: {
-                relations: ['effects']
+                relations: ['edgeEffects, edgeEffects.effect']
             }
         });
     };
@@ -46,7 +49,7 @@ export class EdgeService extends BaseCrudService implements IEdgeService {
         return this._repository.findOne({
             where: { id } as any,
             loadRelationIds: {
-                relations: ['effects']
+                relations: ['edgeEffects, edgeEffects.effect']
             }
         });
     };
@@ -54,46 +57,42 @@ export class EdgeService extends BaseCrudService implements IEdgeService {
     async giveEffects(id: number, effectsId: number[]): Promise<void> {
         await this._validator.isEffectExist(effectsId)
 
-        const edge: Edge = await this._repository.findOne({
-            where: { id },
-            relations: ['effects'],
-          }) as Edge
+        const edge = await this._repository.findOneBy({ id });
 
         if (!edge)
         {
             throw new HttpError(404, 'Edge not found!');
         }
         
-        for (const id of effectsId)
-        {
-            const effect = await this._effectRepository.findOneBy({id}) as Effect
-            edge.effects.push(effect)
-        }
+        const edgeEffects = effectsId.map(effectId =>
+            this._effectToEdgeRepository.create({
+                edgeId: id,
+                effectId: effectId,
+            })
+        );
 
-        await this._repository.save(edge)
+        const saved = await this._effectToEdgeRepository.save(edgeEffects);
+
+        return saved.map(ee => ee.id);
     }
 
-    async deleteEffects(id: number, effectsId: number[]): Promise<void> {
-        await this._validator.isEffectOfEdge(id, effectsId)
+    async deleteEffects(id: number, edgeEffectIds: number[]): Promise<void> {
+        // await this._validator.isEffectOfEdge(id, effectsId)
 
-        const edge = await this._repository.findOne({
-            where: {
-                id: id
-            },
-            relations: {
-                effects: true
-            }
-        }) as Edge
+        const edge = await this._repository.findOneBy({ id });
 
         if (!edge)
         {
             throw new HttpError(404, 'Edge not found!');
         }
         
-        edge.effects = edge.effects.filter((effect) => {
-            return !effectsId.includes(effect.id)
-        })
-        
-        await this._repository.save(edge)
+        await this._effectToEdgeRepository
+            .createQueryBuilder()
+            .delete()
+            .where('id IN (:...ids) AND edgeId = :edgeId', {
+                ids: edgeEffectIds,
+                edgeId: edgeId,
+            })
+            .execute();
     }
 }

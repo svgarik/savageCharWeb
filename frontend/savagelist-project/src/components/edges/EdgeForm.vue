@@ -40,7 +40,7 @@
       formData.name = props.initialData.name;
       formData.description = props.initialData.description;
       formData.type = props.initialData.type;
-      formData.effects = [...props.initialData.effects]
+      formData.effects = [...props.initialData.effects.effects]
     }
   });
 

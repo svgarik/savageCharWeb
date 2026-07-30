@@ -1,5 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToMany, JoinTable } from "typeorm"
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany, JoinTable } from "typeorm"
 import { Effect } from "./Effect";
+import { EdgeEffectsEffect } from "./EdgeEffectsEffect";
 import { Item } from "./Item";
 
 export enum EdgeType {
@@ -28,9 +29,10 @@ export class Edge
     })
     type: EdgeType
 
+    @OneToMany(() => EdgeEffectsEffect, (edgeEffect) => edgeEffect.edge)
+    edgeEffects: EdgeEffectsEffect[];
 
-
-    @ManyToMany(() => Effect)
-    @JoinTable()
-    effects: Effect[]
+    get effects(): Effect[] {
+        return this.edgeEffects?.map(ee => ee.effect) || [];
+    }
 }
