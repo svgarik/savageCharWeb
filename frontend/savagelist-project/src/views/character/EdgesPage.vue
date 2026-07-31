@@ -67,7 +67,7 @@
               name: globalInfo?.name,
               description: globalInfo?.description,
               type: globalInfo?.type || 'other',
-              effects: globalInfo?.effects
+              edgeEffects: globalInfo?.edgeEffects
             }
         });
     });
@@ -81,13 +81,13 @@
         const query = searchQuery.value.toLowerCase().trim();
 
         const filtered = characterEdgesFull.value.filter(edge => {
-            if (!edge || !edge.name) return false; 
+            if (!edge || !edge.name) return false;
             return edge.name.toLowerCase().includes(query);
         });
-        
+
         filtered.forEach(edge => {
-            const type = edge.type || 'other'; 
-            
+            const type = edge.type || 'other';
+
             if (!groups[type]) {
                 groups[type] = [];
             }
@@ -119,13 +119,13 @@
 <template>
   <BaseLayout>
     <div class="edges-page">
-      
+
       <button @click="goBack" class="back-btn">← К списку всех черт
 
       </button>
 
       <div :class="['edges-layout', { 'is-split': selectedEdge }]">
-          
+
           <div class="edges-list-container">
               <div class="list-header">
                   <h1>Черты персонажа</h1>
@@ -137,21 +137,21 @@
               <div class="list-items">
                 <div v-for="(edges, attrKey) in groupedEdges" :key="attrKey" class="type-group">
                   <h3 class="type-title">{{ edgeTypeLabels[attrKey] || 'Прочее' }}</h3>
-                  
-                  <div 
-                    v-for="edge in edges" 
-                    :key="edge.id" 
+
+                  <div
+                    v-for="edge in edges"
+                    :key="edge.id"
                     class="edge-entry"
                   >
-                    <EdgeItem 
+                    <EdgeItem
                       :name="edge.name || 'Без имени'"
                       class="edge-main-info"
                       :class="{ 'is-selected': selectedEdge?.id === edge.id }"
                       @select="selectEdge(edge)"
                     />
-                    
-                    <button 
-                      class="delete-row-btn" 
+
+                    <button
+                      class="delete-row-btn"
                       @click.stop="handleDeleteEdge(edge.id)"
                       title="Удалить черту"
                     >
@@ -162,20 +162,20 @@
               </div>
           </div>
           <div class="edges-detail-container">
-              <EdgeDetail 
+              <EdgeDetail
                 v-if="selectedEdge"
                 :id = "selectedEdge.id"
                 :title="selectedEdge.name"
                 :description="selectedEdge.description"
-                :effectIds="selectedEdge.effects"
+                :effectIds="selectedEdge.edgeEffects"
                 @hide="selectedEdge = null"
                 :action-hide="true"
               />
           </div>
 
       </div> <div class="add-edge-section">
-        <EntitySelector 
-          :items="edgesStore.edges" 
+        <EntitySelector
+          :items="edgesStore.edges"
           :alreadySelectedIds="existingEdgeIds"
           placeholder="Введите название черты..."
           label="+ Получить черту"
@@ -199,30 +199,30 @@
 .edges-page { max-width: 1200px; margin: 0 auto; padding: 20px; }
 
 /* Добавили align-items: flex-start, чтобы контейнер подстраивался под максимальную высоту из двух колонок */
-.edges-layout { 
-  display: flex; 
-  gap: 30px; 
-  transition: 0.3s; 
-  align-items: flex-start; 
+.edges-layout {
+  display: flex;
+  gap: 30px;
+  transition: 0.3s;
+  align-items: flex-start;
 }
 
 .edges-list-container { flex: 1; }
 
 /* В закрытом состоянии overflow: hidden прячет пустую колонку */
-.edges-detail-container { 
-  flex: 0; 
-  width: 0; 
-  opacity: 0; 
-  transition: 0.3s; 
-  overflow: hidden; 
+.edges-detail-container {
+  flex: 0;
+  width: 0;
+  opacity: 0;
+  transition: 0.3s;
+  overflow: hidden;
 }
 
 /* В открытом состоянии меняем на overflow: visible, чтобы браузер честно считал высоту карточки и двигал кнопку */
-.edges-layout.is-split .edges-detail-container { 
-  flex: 0.8; 
-  width: auto; 
-  opacity: 1; 
-  overflow: visible; 
+.edges-layout.is-split .edges-detail-container {
+  flex: 0.8;
+  width: auto;
+  opacity: 1;
+  overflow: visible;
 }
 
 /* Стили строки навыка */

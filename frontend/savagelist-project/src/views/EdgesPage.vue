@@ -19,6 +19,13 @@
   const currentCharacterStore = useCurrentCharacterStore();
 
   const selectedEdge = ref(null);
+  const edgeEffectLinks = computed(() => {
+    return selectedEdge.value?.edgeEffects?.map(ee => ({
+      id: ee.id,
+      effectId: ee.effectId
+    })) || [];
+  });
+
   const isCreating = ref(false);
   const isEditing = ref(false);
 
@@ -86,7 +93,16 @@
           if (!groups[type]) {
               groups[type] = [];
           }
-          groups[type].push(edge);
+
+          const edgeWithLinks = {
+            ...edge,
+            edgeEffectLinks: edge.edgeEffects?.map(ee => ({
+              id: ee.id,
+              effectId: ee.effectId
+            })) || []
+          };
+
+          groups[type].push(edgeWithLinks);
       });
 
       return groups;
@@ -161,7 +177,7 @@
             :id = "selectedEdge.id"
             :title="selectedEdge.name"
             :description="selectedEdge.description"
-            :effectIds="selectedEdge.effects.effects"
+            :effectIds="selectedEdge.edgeWithLinks"
             @hide="selectedEdge = null"
             @edit="startEditing"
             @delete="handleDelete(selectedEdge.id)"

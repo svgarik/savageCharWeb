@@ -40,7 +40,7 @@
       formData.name = props.initialData.name;
       formData.description = props.initialData.description;
       formData.type = props.initialData.type;
-      formData.effects = [...props.initialData.effects.effects]
+      formData.edgeEffects = [...props.initialData.edgeEffects]
     }
   });
 
@@ -56,26 +56,30 @@
     if (!props.initialData) resetFields(formData);
   };
 
-  const handleDeleteEffect = (effectId) => {
-    const index = formData.effects.indexOf(effectId);
+  const handleDeleteEffect = (linkId) => {
+    const index = formData.edgeEffects.findIndex(item => item.id === linkId);
     if (index !== -1) {
-      formData.effects.splice(index, 1);
+      formData.edgeEffects.splice(index, 1);
     }
   };
 
-  const edgeEffects = computed(() => {
-    return formData.effects
-      .map(id => effectsStore.getEffectById(id))
+  const edgeFullEffects = computed(() => {
+    return formData.edgeEffects
+      .map(edgeEffect => effectsStore.getEffectById(edgeEffect.effectId))
       .filter(e => e);
   });
 
-  const openEffect = (effect) => {
-    console.log("Клик по эффекту:", effect);
-    selectedEffect.value = effect; // Сразу открываем модалку, которую мы верстали
+  const openEffect = (effectId) => {
+    console.log("Клик по эффекту:", effectId);
+    selectedEffect.value = effectsStore.getEffectById(effectId); // Сразу открываем модалку, которую мы верстали
   }
 
   const addEffect = (effect) => {
-    formData.effects.push(effect.id);
+    formData.edgeEffects.push(
+    {
+      id: None,
+      effectId: effect.id
+    });
   };
 </script>
 
@@ -126,7 +130,7 @@
         <transition name="slide">
           <ul v-if="isEffectsExpanded" class="effects-list">
             <li v-for="effect in edgeEffects" :key="effect.id" class="effect-item">
-              <span class="effect-name" @click="openEffect(effect)">
+              <span class="effect-name" @click="openEffect(effect.effectId)">
                 {{ effect.name }}
               </span>
               <button
@@ -144,7 +148,8 @@
 
       <EntitySelector
         :items="effectsStore.effects"
-        :already-selected-ids="formData.effects"
+        :already-selected-ids="formData.edgeEffects.map(link => link.effectId)"
+        :allow-repeat:true
         label="+ Добавить эффект"
         placeholder="Поиск эффекта по названию..."
         @select="addEffect"

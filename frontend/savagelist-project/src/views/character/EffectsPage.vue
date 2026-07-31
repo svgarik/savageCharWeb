@@ -106,7 +106,7 @@
                                     sourceType: 'race',
                                     sourceName: `Раса: ${globalRace.name}`,
                                     instanceId: null,
-                                    active: true 
+                                    active: true
                                 });
                             }
                         });
@@ -127,7 +127,7 @@
                                 ...effect,
                                 sourceType: 'item',
                                 sourceName: `Предмет: ${globalItem.name}`,
-                                instanceId: charItem.id, 
+                                instanceId: charItem.id,
                                 active: charItem.status === 'equipped' // Активен, если экипирован
                             });
                         }
@@ -154,12 +154,12 @@
         const query = searchQuery.value.toLowerCase().trim();
 
         const filtered = characterEffectsFull.value.filter(effect => {
-            if (!effect || !effect.name) return false; 
+            if (!effect || !effect.name) return false;
             return effect.name.toLowerCase().includes(query);
         });
-        
+
         filtered.forEach(effect => {
-            const source = effect.sourceType || 'direct'; 
+            const source = effect.sourceType || 'direct';
             groups[source].push(effect);
         });
 
@@ -192,7 +192,7 @@
               const found = char.value.effects.find(e => e.id === instanceId);
               if (found) found.active = nextActiveState;
           }
-          
+
           // Для direct у нас нет связи со словарем, это чистый ID связи charEffect.id
           // Ключ: char-{charId}-eff-{charEffect.id}
           changerKeys.push(`char-${charId}-eff-${instanceId}`);
@@ -211,7 +211,7 @@
           const assoc = char.value.edges.find(e => e.id === instanceId);
           // Ищем саму черту в edgesStore. Благодаря loadRelationIds, её эффекты уже лежат там!
           const edgeDict = edgesStore.edges.find(e => e.id === assoc?.edgeId);
-          
+
           if (edgeDict && edgeDict.effects) {
               // Генерируем ключ для каждого ID эффекта, который лежал в массиве
               // Ключ: char-{charId}-edge-{charEdge.id}-eff-{effect.id}
@@ -230,7 +230,7 @@
           const assoc = char.value.items.find(i => i.id === instanceId);
           // Ищем базовый предмет в itemsStore
           const itemDict = itemsStore.items.find(i => i.id === assoc?.itemId);
-          
+
           if (itemDict && itemDict.effects) {
               // Ключ: char-{charId}-item-{charItem.id}-eff-{effect.id}
               itemDict.effects.forEach(effId => {
@@ -249,7 +249,7 @@
 
     const handleNextRound = async () => {
       console.log("⏱️ Симуляция следующего раунда: уменьшаем счетчики активных эффектов");
-      
+
       // Проходим только по тем эффектам, которые сейчас отрендерены и активны
       for (const effect of characterEffectsFull.value) {
           if (!effect.active) continue;
@@ -292,7 +292,7 @@
         if (edgesStore.edges.length === 0) await edgesStore.getEdges(token.value);
         if (itemsStore.items.length === 0) await itemsStore.getItems(token.value);
         if (racesStore.races.length === 0) await racesStore.getRaces(token.value);
-        if (graphsStore.graphs.length === 0 || graphsStore.graphs[0].charId !== charStore.character.id) await racesStore.createGraph(token.value);
+        if (graphsStore.graphs.length === 0 || graphsStore.graphs[0].charId !== charStore.character.id) await graphsStore.createGraph(token.value);
     });
 
     const goBack = () => { router.push({ name: 'effects' }); };
@@ -320,24 +320,24 @@
               <div class="list-items">
                 <div v-for="(effects, sourceKey) in groupedEffects" :key="sourceKey" class="type-group">
                   <h3 class="type-title">{{ sourceLabels[sourceKey] || 'Прочее' }}</h3>
-                  
+
                   <div v-for="effect in effects" :key="effect.id" class="effect-entry" :class="{ 'is-inactive': !effect.active }">
-                    
+
                     <label v-if="sourceKey !== 'race'" class="switch-toggle" title="Включить / Выключить эффект">
-                      <input 
-                        type="checkbox" 
-                        :checked="effect.active" 
-                        @change="handleToggleActive(effect)" 
+                      <input
+                        type="checkbox"
+                        :checked="effect.active"
+                        @change="handleToggleActive(effect)"
                       />
                       <span class="slider round"></span>
                     </label>
                     <span v-else class="permanent-active-icon" title="Постоянный расовый эффект">⚡</span>
 
                     <div class="rounds-badge-wrapper" v-if="effect.active">
-                      <input 
-                        type="number" 
+                      <input
+                        type="number"
                         min="0"
-                        placeholder="∞" 
+                        placeholder="∞"
                         v-model.number="effectRounds[getEffectKey(effect)]"
                         class="rounds-counter-input"
                         title="Оставшиеся раунды (0 или пусто — бесконечно)"
@@ -345,20 +345,20 @@
                       <span class="rounds-label" v-if="effectRounds[getEffectKey(effect)] > 0">р.</span>
                     </div>
 
-                    <EffectItem 
+                    <EffectItem
                       :name="effect.name || 'Без имени'"
                       class="effect-main-info"
                       :class="{ 'is-selected': selectedEffectId === effect.id }"
                       @select="selectEffect(effect)"
                     />
-                    
+
                     <span v-if="sourceKey !== 'direct'" class="source-tag">
                       {{ effect.sourceName }}
                     </span>
-                    
-                    <button 
+
+                    <button
                       v-if="sourceKey === 'direct'"
-                      class="delete-row-btn" 
+                      class="delete-row-btn"
                       @click.stop="handleDeleteEffect(effect.instanceId)"
                       title="Удалить эффект"
                     >
@@ -370,7 +370,7 @@
           </div>
 
           <div class="effects-detail-container">
-              <EffectDetail 
+              <EffectDetail
                 v-if="selectedEffect"
                 :id="selectedEffect.id"
                 :title="selectedEffect.name"
@@ -380,11 +380,11 @@
                 :action-hide="true"
               />
           </div>
-      </div> 
+      </div>
 
       <div class="add-effect-section">
-        <EntitySelector 
-          :items="effectsStore.effects" 
+        <EntitySelector
+          :items="effectsStore.effects"
           :alreadySelectedIds="existingEffectIds"
           placeholder="Введите название эффекта..."
           label="+ Получить эффект"
@@ -413,7 +413,7 @@
     flex-shrink: 0;
   }
 
-  .switch-toggle input { 
+  .switch-toggle input {
     opacity: 0;
     width: 0;
     height: 0;

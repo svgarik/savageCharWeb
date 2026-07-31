@@ -25,7 +25,7 @@
     const edgeEffects = computed(() => {
       console.log(props)
       return props.effectIds
-        .map(id => effectsStore.getEffectById(id))
+        .map(edgeEffects => effectsStore.getEffectById(edgeEffects.effectId))
         .filter(e => e);
     });
 
@@ -33,7 +33,7 @@
 
     onMounted(async () => {
       if (props.effectIds?.length > 0) {
-        await effectsStore.updateEffects(token.value, props.effectIds);
+        await effectsStore.updateEffects(token.value, props.effectIds.map(link => link.effectId));
       }
     });
 

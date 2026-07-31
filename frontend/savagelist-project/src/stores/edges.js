@@ -54,23 +54,30 @@ const useEdgesStore = defineStore('edges', {
     async updateEdge(data, token) {
       console.log(`Привет из хранилища ${this.edges}`)
 
-      const { effects, ...edgeData } = data;
+      const { edgeEffects, ...edgeData } = data;
 
       const updatingEdge = this.edges.find(edge => edge.id === edgeData.id);
       console.log(updatingEdge)
+
       if (!updatingEdge) return;
-      const currentIds = updatingEdge.effects
 
-      const idsToDelete = currentIds.filter(id => !effects.includes(id));
+      const currentIds = updatingEdge.edgeEffects
 
-      console.log(idsToDelete, "idsToDelete", currentIds, effects)
+      const idsToDelete = currentIds.filter(id => !edgeEffects.some(link => link.id === id));
+
+      console.log(idsToDelete, "idsToDelete", currentIds, edgeEffects)
 
       if (idsToDelete) {
         await this.deleteEffects(token, edgeData.id, idsToDelete)
       }
 
-      if (effects.length) {
-        await this.giveEffects(token, edgeData.id, effects)
+      if (edgeEffects.length) {
+        const newEffectIds = edgeEffects
+          .filter(link => link.id == null)
+          .map(link => link.effectId);
+        if (newEffectIds.length) {
+          await this.giveEffects(token, edgeData.id, newEffectIds);
+        }
       }
 
       const response = await edgesApi.updateEdge(edgeData, token)
@@ -114,14 +121,10 @@ const useEdgesStore = defineStore('edges', {
     async giveEffects(token, id, ids) {
       const toAdd = Array.isArray(ids) ? ids : [ids];
 
-      const effects = await edgesApi.giveEffects(id, toAdd, token);
+      await edgesApi.giveEffects(id, toAdd, token);
       const edge = this.edges.find(e => e.id === id);
 
-      if (edge) {
-        const combined = [...edge.effects, ...effects];
-        edge.effects = [...combined];
-        console.log(edge.effects, "edge.effects")
-      } else {
+      if (not edge) {
         console.warn(`Edge с id ${id} не найден в хранилище`);
       }
     },

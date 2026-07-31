@@ -25,8 +25,13 @@ export class EdgeService extends BaseCrudService implements IEdgeService {
 
     async getAllWithEffects() {
         const effects = await this._repository.find({
+            relations: {
+                edgeEffects: true,
+            },
             loadRelationIds: {
-                relations: ['edgeEffects, edgeEffects.effect']
+                relations: [
+                    'edgeEffects.effect',
+                ]
             }
         });
         return effects
@@ -37,8 +42,13 @@ export class EdgeService extends BaseCrudService implements IEdgeService {
         
         return this._repository.findOne({
             where: { id: (results as any).id },
+            relations: {
+                edgeEffects: true,
+            },
             loadRelationIds: {
-                relations: ['edgeEffects, edgeEffects.effect']
+                relations: [
+                    'edgeEffects.effect',
+                ]
             }
         });
     };
@@ -48,8 +58,13 @@ export class EdgeService extends BaseCrudService implements IEdgeService {
 
         return this._repository.findOne({
             where: { id } as any,
+            relations: {
+                edgeEffects: true,
+            },
             loadRelationIds: {
-                relations: ['edgeEffects, edgeEffects.effect']
+                relations: [
+                    'edgeEffects.effect',
+                ]
             }
         });
     };

@@ -16,7 +16,7 @@
 
     import DiceRollerModal from '@/components/DiceRollerModal.vue';
 
-    import useGraphsStore from '@/stores/graphs'; 
+    import useGraphsStore from '@/stores/graphs';
 
     const graphsStore = useGraphsStore();
 
@@ -95,7 +95,7 @@
         const groups = {};
         const query = searchQuery.value.toLowerCase().trim();
 
-        const filtered = characterSkillsFull.value.filter(s => 
+        const filtered = characterSkillsFull.value.filter(s =>
             s.name.toLowerCase().includes(query)
         );
 
@@ -124,14 +124,14 @@
         await charStore.updateSkillBonus(skill.id, delta, token.value)
 
         const changerKey = `skill.${skill.name}.bonus`;
-        await graphsStore.recalculateGraph(char.value.id, changerKey, newBonus, token.value); 
+        await graphsStore.recalculateGraph(char.value.id, changerKey, newBonus, token.value);
     };
 
     onMounted(async () => {
         if (skillsStore.skills.length === 0) {
             await skillsStore.getSkills(token.value);
         }
-        if (graphsStore.graphs.length === 0 || graphsStore.graphs[0].charId !== charStore.character.id) await racesStore.createGraph(token.value);
+        if (graphsStore.graphs.length === 0 || graphsStore.graphs[0].charId !== charStore.character.id) await graphsStore.createGraph(token.value);
     });
 
     const ATTRIBUTES_LIST = [
@@ -148,7 +148,7 @@
 
         const cleanKey = attrKey === 'strenght' ? 'strength' : attrKey;
         const changerKey = `attribute.${cleanKey}.value`;
-        
+
         await graphsStore.recalculateGraph(char.value.id, changerKey, newVal, token.value);
     };
 
@@ -162,7 +162,7 @@
 
         const newBonusValue = char.value[bonusKey];
         console.log(`Bonus ${changerKey} updated to ${newBonusValue}`);
-        
+
         await graphsStore.recalculateGraph(char.value.id, changerKey, newBonusValue, token.value);
     };
 
@@ -182,7 +182,7 @@
     const openRoller = (title, dieValue, bonusValue = 0, forceDisableWild = false) => {
 
       const shouldIncludeWild = forceDisableWild ? false : (char.value?.isWildCard ?? true);
-      
+
       // Берем wildDice из персонажа (например 6, 8) или дефолтную 6
       const characterWildDice = char.value?.wildDice || 6;
 
@@ -197,7 +197,7 @@
   };
 
     const rollRunning = () => {
-        const runningDie = char.value?.running || 6; 
+        const runningDie = char.value?.running || 6;
         // Передаем true четвертым параметром, чтобы выключить Дикую Карту
         openRoller('Бросок Бега 🏃', runningDie, 0, true);
     };
@@ -217,7 +217,7 @@
             </div>
 
         <div :class="['skills-layout', { 'is-split': selectedSkill }]">
-            
+
             <!-- СПИСОК НАВЫКОВ -->
             <div class="skills-list-container">
                 <div class="list-header">
@@ -235,16 +235,16 @@
 
                 <div class="list-items">
                   <div v-for="attr in ATTRIBUTES_LIST" :key="attr.key" class="attribute-section">
-      
+
                     <!-- ПЛАШКА ХАРАКТЕРИСТИКИ (как заголовок группы) -->
                     <div class="row-with-roll-btn">
-                        <SkillItem 
+                        <SkillItem
                           :name="attr.label"
                           :level="getModValue(`attribute.${normalizeAttrKey(attr.key)}.value`, char[attr.key])"
                           :bonus="getModValue(`attribute.${normalizeAttrKey(attr.key)}.bonus`, char[attr.bonusKey])"
                           class="attribute-master-row"
                           :is-attribute="true"
-                          
+
                           @update-level="(newVal) => updateAttrValue(attr.key, newVal)"
                           @inc-bonus="updateAttrBonus(attr.bonusKey, 1)"
                           @dec-bonus="updateAttrBonus(attr.bonusKey, -1)"
@@ -263,13 +263,13 @@
                     <!-- СПИСОК НАВЫКОВ ЭТОЙ ХАРАКТЕРИСТИКИ -->
                     <div class="skills-sub-list">
                       <div v-for="skill in groupedSkills[attr.key]" :key="skill.id" class="row-with-roll-btn">
-                            <SkillItem 
+                            <SkillItem
                               :name="skill.name"
                               :level="getModValue(`skill.${skill.name}.value`, skill.level)"
                               :bonus="getModValue(`skill.${skill.name}.bonus`, skill.bonus)"
                               :is-selected="selectedSkill?.id === skill.id"
                               :is-attribute="false"
-                              
+
                               @select="selectedSkill = skill"
                               @update-level="(newVal) => updateSkillLevel(skill, newValue)"
                               @inc-bonus="updateSkillBonus(skill, 1)"
@@ -277,7 +277,7 @@
                               @delete="handleDeleteSkill(skill.id)"
                             />
                           <button class="inline-roll-btn" @click="openRoller(`Бросок: ${skill.name}`, skill.level, skill.bonus)" title="Бросить навык">🎲</button>
-                          
+
                           <div v-if="getModEffects(`skill.${skill.name}.value`).length" class="graph-breakdown-info skill-breakdown">
                             (базовый навык: d{{ skill.level }}, применённые модификаторы: {{ getModEffects(`skill.${skill.name}.value`).join(', ') }})
                           </div>
@@ -293,10 +293,10 @@
 
             <!-- ДЕТАЛИ (ОПИСАНИЕ) -->
             <div class="skills-detail-container">
-                <SkillDetail 
-                    v-if="selectedSkill" 
+                <SkillDetail
+                    v-if="selectedSkill"
                     :title="selectedSkill.name"
-                    :description="selectedSkill.description || 'Описание отсутствует'" 
+                    :description="selectedSkill.description || 'Описание отсутствует'"
                     @hide="selectedSkill = null"
                     :actionHide=true
                 />
@@ -304,8 +304,8 @@
         </div>
 
         <div class="add-skill-section">
-          <EntitySelector 
-            :items="skillsStore.skills" 
+          <EntitySelector
+            :items="skillsStore.skills"
             :alreadySelectedIds="existingSkillIds"
             placeholder="Введите название навыка..."
             label="+ Изучить новый навык"
@@ -322,7 +322,7 @@
 
     </div>
 
-    <DiceRollerModal 
+    <DiceRollerModal
       v-if="isRollerOpen"
       :title="rollerConfig.title"
       :initial-die="rollerConfig.die"
@@ -475,7 +475,7 @@
     width: 100%;
 }
 
-.row-with-roll-btn :deep(.skill-item-row), 
+.row-with-roll-btn :deep(.skill-item-row),
 .row-with-roll-btn :deep(.attribute-master-row),
 .row-with-roll-btn > :first-child {
     flex: 1; /* Растягивает компонент плашки, оставляя место кнопке */
