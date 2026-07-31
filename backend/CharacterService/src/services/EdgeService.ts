@@ -54,7 +54,7 @@ export class EdgeService extends BaseCrudService implements IEdgeService {
         });
     };
 
-    async giveEffects(id: number, effectsId: number[]): Promise<void> {
+    async giveEffects(id: number, effectsId: number[]): Promise<ObjectLiteral[]> {
         await this._validator.isEffectExist(effectsId)
 
         const edge = await this._repository.findOneBy({ id });
@@ -71,9 +71,11 @@ export class EdgeService extends BaseCrudService implements IEdgeService {
             })
         );
 
-        const saved = await this._effectToEdgeRepository.save(edgeEffects);
+        const allLinks = await this._effectToEdgeRepository.find({
+            where: { edgeId: id },
+        });
 
-        return saved.map(ee => ee.id);
+        return allLinks;
     }
 
     async deleteEffects(id: number, edgeEffectIds: number[]): Promise<void> {
@@ -91,7 +93,7 @@ export class EdgeService extends BaseCrudService implements IEdgeService {
             .delete()
             .where('id IN (:...ids) AND edgeId = :edgeId', {
                 ids: edgeEffectIds,
-                edgeId: edgeId,
+                edgeId: id,
             })
             .execute();
     }

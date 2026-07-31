@@ -5,7 +5,7 @@ export interface IEdgeService extends IBaseCrudService
 {
     getAllWithEffects(): Promise<ObjectLiteral[]>
 
-    giveEffects(id: number, effectsId: number[]): Promise<void>
+    giveEffects(id: number, effectsId: number[]): Promise<ObjectLiteral[]>
 
     deleteEffects(id: number, effectsd: number[]): Promise<void>
 }

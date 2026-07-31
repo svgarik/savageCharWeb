@@ -119,7 +119,7 @@ const useEdgesStore = defineStore('edges', {
 
       if (edge) {
         const combined = [...edge.effects, ...effects];
-        edge.effects = [...combined)];
+        edge.effects = [...combined];
         console.log(edge.effects, "edge.effects")
       } else {
         console.warn(`Edge с id ${id} не найден в хранилище`);
