@@ -24,8 +24,8 @@
 
     const edgeEffects = computed(() => {
       console.log(props)
-      return props.effectIds
-        .map(edgeEffects => effectsStore.getEffectById(edgeEffects.effectId))
+      return props.effectIds.map(link => link.effectId)
+        .map(effectId => effectsStore.getEffectById(effectId))
         .filter(e => e);
     });
 

@@ -61,13 +61,14 @@ const useEdgesStore = defineStore('edges', {
 
       if (!updatingEdge) return;
 
-      const currentIds = updatingEdge.edgeEffects
+      const currentIds = Object.values(updatingEdge.edgeEffects).map(link => link.id);
 
       const idsToDelete = currentIds.filter(id => !edgeEffects.some(link => link.id === id));
 
       console.log(idsToDelete, "idsToDelete", currentIds, edgeEffects)
 
-      if (idsToDelete) {
+      if (idsToDelete.length) {
+        console.log('А как я тут?')
         await this.deleteEffects(token, edgeData.id, idsToDelete)
       }
 
@@ -111,9 +112,7 @@ const useEdgesStore = defineStore('edges', {
       await edgesApi.deleteEffects(id, toRemove, token);
 
       const edge = this.edges.find(e => e.id === id);
-      if (edge) {
-        edge.effects = edge.effects.filter(edgeEffectsId => !toRemove.includes(edgeEffectsId));
-      } else {
+      if (!edge) {
         console.warn(`Edge с id ${id} не найден в хранилище`);
       }
     },
@@ -124,7 +123,7 @@ const useEdgesStore = defineStore('edges', {
       await edgesApi.giveEffects(id, toAdd, token);
       const edge = this.edges.find(e => e.id === id);
 
-      if (not edge) {
+      if (!edge) {
         console.warn(`Edge с id ${id} не найден в хранилище`);
       }
     },

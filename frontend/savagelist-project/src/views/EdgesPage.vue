@@ -177,7 +177,7 @@
             :id = "selectedEdge.id"
             :title="selectedEdge.name"
             :description="selectedEdge.description"
-            :effectIds="selectedEdge.edgeWithLinks"
+            :effectIds="selectedEdge.edgeEffectLinks"
             @hide="selectedEdge = null"
             @edit="startEditing"
             @delete="handleDelete(selectedEdge.id)"

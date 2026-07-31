@@ -31,11 +31,11 @@
     name: '',
     description: '',
     type: '',
-    effects: []
+    edgeEffects: []
   })
 
   onMounted(() => {
-    console.log(props.initialData)
+    console.log(props.initialData, 'Мой номер 1')
     if (props.initialData) {
       formData.name = props.initialData.name;
       formData.description = props.initialData.description;
@@ -63,10 +63,11 @@
     }
   };
 
-  const edgeFullEffects = computed(() => {
-    return formData.edgeEffects
-      .map(edgeEffect => effectsStore.getEffectById(edgeEffect.effectId))
-      .filter(e => e);
+  const edgeEffectsWithNames = computed(() => {
+    return formData.edgeEffects.map(link => ({
+      ...link,
+      name: effectsStore.getEffectById(link.effectId)?.name || ''
+    }));
   });
 
   const openEffect = (effectId) => {
@@ -77,7 +78,7 @@
   const addEffect = (effect) => {
     formData.edgeEffects.push(
     {
-      id: None,
+      id: null,
       effectId: effect.id
     });
   };
@@ -121,15 +122,15 @@
         ></textarea>
       </div>
 
-      <div v-if="formData.effects?.length" class="effects-section">
+      <div v-if="formData.edgeEffects?.length" class="effects-section">
         <div class="effects-header" @click="isEffectsExpanded = !isEffectsExpanded">
-          <span>Эффекты ({{ formData.effects.length }})</span>
+          <span>Эффекты ({{ formData.edgeEffects.length }})</span>
           <span class="arrow">{{ isEffectsExpanded ? '▼' : '▶' }}</span>
         </div>
 
         <transition name="slide">
           <ul v-if="isEffectsExpanded" class="effects-list">
-            <li v-for="effect in edgeEffects" :key="effect.id" class="effect-item">
+            <li v-for="effect in edgeEffectsWithNames" :key="effect.id" class="effect-item">
               <span class="effect-name" @click="openEffect(effect.effectId)">
                 {{ effect.name }}
               </span>
@@ -149,7 +150,7 @@
       <EntitySelector
         :items="effectsStore.effects"
         :already-selected-ids="formData.edgeEffects.map(link => link.effectId)"
-        :allow-repeat:true
+        :allow-repeat="true"
         label="+ Добавить эффект"
         placeholder="Поиск эффекта по названию..."
         @select="addEffect"
