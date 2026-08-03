@@ -20,7 +20,7 @@
 
   const charStore = useCurrentCharacterStore();
   const char = computed(() => charStore.character);
-  
+
 
   const userStore = useUserStore()
   const { token } = storeToRefs(userStore)
@@ -30,7 +30,7 @@
   // Вычисление и форматирование кости Бега (Run)
   const formattedRun = computed(() => {
     const rawRun = getModValue('attribute.run', char.value?.run || 0);
-    
+
     if (rawRun < 4) {
       const bonus = Math.floor((rawRun - 4) / 2);
       return `d4${bonus < 0 ? bonus : ''}`;
@@ -49,22 +49,22 @@
 
     if (!char.value) return 2;
 
-    const globalFightingSkills = skillsStore.skills?.filter(s => 
+    const globalFightingSkills = skillsStore.skills?.filter(s =>
       s.name?.toLowerCase() === 'драка'
     ) || [];
     const fightingIds = globalFightingSkills.map(s => s.id);
 
     // 2. Фильтруем навыки персонажа, сверяясь по skillId
-    const fightingSkills = char.value.skills?.filter(s => 
+    const fightingSkills = char.value.skills?.filter(s =>
       fightingIds.includes(s.skillId)
     ) || [];
 
     // Считаем чистый вклад от самого навыка в Защиту
-    const maxFightingContribution = fightingSkills.length > 0 
+    const maxFightingContribution = fightingSkills.length > 0
       ? Math.max(...fightingSkills.map(s => {
           const dieValue = s.value || s.level || 0;
           const bonusValue = s.bonus || s.modifier || 0;
-          
+
           return Math.floor(dieValue / 2) + Math.floor(bonusValue / 2);
         }))
       : 0;
@@ -77,16 +77,16 @@
   const displayToughness = computed(() => {
     if (!char.value) return '0 (0)';
 
-    const vigor = getModValue('attribute.vigor.value', char.value.vigor || 4); 
-    const vigorBonus = getModValue('attribute.vigor.bonus', char.value.vigorBonus || 0); 
-    
-    
+    const vigor = getModValue('attribute.vigor.value', char.value.vigor || 4);
+    const vigorBonus = getModValue('attribute.vigor.bonus', char.value.vigorBonus || 0);
+
+
     // Базовая стойкость: 2 + половина кости Выносливости
     const baseToughness = 2 + Math.floor(vigor / 2) + Math.floor(vigorBonus / 2);
-    
+
     const dbBonus = getModValue('attribute.toughness.value', char.value.toughness || 0);
     const armor = getModValue('attribute.armor', char.value.armor || 0);
-    
+
     const totalToughness = baseToughness + dbBonus + armor;
     return `${totalToughness} (${armor})`;
   });
@@ -99,7 +99,7 @@
 
       const changerKey = `attribute.${field}`;
       console.log(`Secondary stat ${changerKey} updated to ${newValue}. Recalculating...`);
-      
+
       await graphsStore.recalculateGraph(char.value.id, changerKey, newValue, token.value);
   };
 </script>
@@ -108,7 +108,18 @@
   <div class="secondary-stats-card" v-if="char">
     <h2>Вторичные характеристики</h2>
     <div class="stats-grid">
-      
+
+      <div class="stat-box">
+        <span class="stat-label">Размер (Size)</span>
+        <div class="stat-value-container">
+          <!-- Только отображение, без кнопок -->
+          <span class="stat-number">{{ getModValue('attribute.size', char.size || 0) }}</span>
+        </div>
+        <small v-if="getModEffects('attribute.size').length" style="font-size: 0.65rem; color: #8a7a4a; text-align: center; margin-top: 4px;">
+          База: {{ char.size }} ({{ getModEffects('attribute.size').join(', ') }})
+        </small>
+      </div>
+
       <div class="stat-box">
         <span class="stat-label">Шаг (Pace)</span>
         <div class="stat-value-container">
@@ -144,7 +155,7 @@
         <div class="stat-value-container">
           <span class="stat-number">{{ displayToughness }}</span>
         </div>
-        
+
         <div class="sub-controls">
           <div class="sub-control-item">
             <small>База</small>
@@ -179,23 +190,22 @@
     box-sizing: border-box;
     }
 
-    h2 { 
-    font-size: 1.1rem; 
-    color: #222831; 
-    margin-top: 0; 
-    margin-bottom: 15px; 
-    text-transform: uppercase; 
-    letter-spacing: 0.5px; 
+    h2 {
+    font-size: 1.1rem;
+    color: #222831;
+    margin-top: 0;
+    margin-bottom: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
     }
 
-    /* Сетка: 4 абсолютно равные колонки, растягивающиеся по высоте самого высокого элемента */
+    /* Сетка: 5 абсолютно равные колонки, растягивающиеся по высоте самого высокого элемента */
     .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-    align-items: stretch;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      align-items: stretch;
     }
-
     .stat-box {
     border: 1px solid #e0e0e0;
     border-radius: 6px;
@@ -208,36 +218,36 @@
     box-sizing: border-box;
     }
 
-    .stat-label { 
-    font-size: 0.75rem; 
-    color: #777; 
-    font-weight: 600; 
-    text-align: center; 
-    margin-bottom: 10px; 
-    height: 25px; 
-    display: flex; 
-    align-items: center; 
+    .stat-label {
+    font-size: 0.75rem;
+    color: #777;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 10px;
+    height: 25px;
+    display: flex;
+    align-items: center;
     }
 
-    .stat-value-container { 
-    display: flex; 
-    align-items: center; 
-    gap: 6px; 
+    .stat-value-container {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     justify-content: center;
     width: 100%;
     }
 
-    .stat-number { 
-    font-size: 1.25rem; 
-    font-weight: bold; 
-    color: #1e2329; 
-    text-align: center; 
+    .stat-number {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: #1e2329;
+    text-align: center;
     white-space: nowrap; /* Запрещаем перенос кости Бега и Стойкости */
     }
 
-    .die-font { 
-    font-family: 'Courier New', Courier, monospace; 
-    color: #8a7a4a; 
+    .die-font {
+    font-family: 'Courier New', Courier, monospace;
+    color: #8a7a4a;
     }
 
     button {
@@ -257,14 +267,14 @@
     button:hover { background: #dccc94; color: #fff; }
 
     /* Нижняя панелька Стойкости */
-    .sub-controls { 
-    display: flex; 
-    gap: 10px; 
+    .sub-controls {
+    display: flex;
+    gap: 10px;
     margin-top: auto; /* Выталкивает контролы в самый низ плашки, выравнивая по сетке */
-    border-top: 1px solid #eee; 
-    padding-top: 8px; 
-    width: 100%; 
-    justify-content: center; 
+    border-top: 1px solid #eee;
+    padding-top: 8px;
+    width: 100%;
+    justify-content: center;
     }
 
     .sub-control-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }

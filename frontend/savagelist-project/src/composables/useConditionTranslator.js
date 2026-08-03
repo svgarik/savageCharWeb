@@ -20,7 +20,8 @@ export function useConditionTranslator() {
     "attribute.toughness": "Стойкость",
     "attribute.armor": "Броня",
     "attribute.hp": "Здоровье",
-    "attribute.maxFatigue": "Макс. усталость"
+    "attribute.maxFatigue": "Макс. усталость",
+    "attribute.size": "Размер"
   };
 
   const getAvailableParameters = (skills) => {
@@ -67,7 +68,7 @@ export function useConditionTranslator() {
         if (key.startsWith('skill.')) return;
 
         const safeKey = key.replace(/\./g, '\\.');
-        const regex = new RegExp(`\\b${safeKey}\\b`, 'gi'); 
+        const regex = new RegExp(`\\b${safeKey}\\b`, 'gi');
         result = result.replace(regex, dictionary[key]);
       });
 
@@ -77,7 +78,7 @@ export function useConditionTranslator() {
   const formatCondition = (cond) => {
     const p = translate(cond.parameter);
     const v = translateFormula(cond.value);
-    
+
     return `${p} ${cond.operand} ${v}`;
   };
 

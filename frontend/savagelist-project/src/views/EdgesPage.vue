@@ -52,14 +52,14 @@
   };
 
   async function handleSubmit(data) {
+    isCreating.value = false;
+    isEditing.value = false;
     if (isEditing.value) {
       selectedEdge.value = await edgesStore.updateEdge(data, token.value);
     } else {
       selectedEdge.value = await edgesStore.createEdge(data, token.value);
     }
     console.log(selectedEdge.value, "selectedEdge")
-    isCreating.value = false;
-    isEditing.value = false;
   };
 
   const handleDelete = async (id) => {

@@ -17,6 +17,11 @@ export class UpdateCharacterDto {
     @IsOptional()
     weight?: number
 
+    @IsNumber()
+    @Type(() => Number)
+    @IsOptional()
+    size?: number
+
     // Характеристики:
     
     // Ловкость

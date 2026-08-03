@@ -86,6 +86,8 @@ export class EdgeService extends BaseCrudService implements IEdgeService {
             })
         );
 
+        await this._effectToEdgeRepository.save(edgeEffects);
+
         const allLinks = await this._effectToEdgeRepository.find({
             where: { edgeId: id },
         });

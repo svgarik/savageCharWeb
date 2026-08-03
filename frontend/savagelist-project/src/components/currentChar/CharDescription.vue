@@ -29,17 +29,17 @@
 
     watch(() => char.value, (newChar) => {
         if (!newChar) return;
-        
+
         const notesMap = {};
         const backendNotes = newChar.advances || [];
-        
+
         // Перебираем уровни от 1 до текущего advance персонажа
         for (let i = 1; i <= (newChar.advance || 0); i++) {
             // Ищем запись для конкретного номера повышения
             const found = backendNotes.find(n => n.advanceNumber === i);
             notesMap[i] = found ? found.note : '';
         }
-        
+
         advanceNotes.value = notesMap;
     }, { immediate: true, deep: true });
 
@@ -73,10 +73,10 @@
             isWildCard: char.value.isWildCard,
             advance: char.value.advance,
             weight: char.value.weight,
-            
+
             // Передаем обновленное имя расы
             race: char.value.race?.id || null,
-            
+
             // Собираем блок описания, безопасно подмешивая новые значения
             description: {
                 ...(char.value.description || {}),
@@ -95,7 +95,7 @@
 
         console.log("1. Основные данные:", updateData);
         console.log("2. Отдельный пакет истории повышений:", advancesPayload);
-        
+
         // Вызываем два метода стора последовательно
         await charStore.updateCharacter(updateData, token.value);
         await charStore.updateCharacterAdvances(char.value.id, advancesPayload, token.value);
@@ -104,7 +104,7 @@
 
 <template>
     <div v-if="charStore.loading" class="loader">Загрузка...</div>
-    
+
     <div v-else-if="char" class="character-page">
 
         <div class="top-bar">
@@ -126,9 +126,9 @@
                         <label>Раса</label>
                         <select v-model="(char.race ??= { id: null }).id">
                             <option :value="null">Без расы</option>
-                            <option 
-                                v-for="race in racesStore.races" 
-                                :key="race.id" 
+                            <option
+                                v-for="race in racesStore.races"
+                                :key="race.id"
                                 :value="race.id"
                             >
                                 {{ race.name }}
@@ -191,10 +191,10 @@
             <div class="advances-list">
                 <div v-for="idx in advances" :key="idx" class="advance-item">
                     <span>#{{ idx }}</span>
-                    
-                    <input 
-                        v-model="advanceNotes[idx]" 
-                        type="text" 
+
+                    <input
+                        v-model="advanceNotes[idx]"
+                        type="text"
                         placeholder="Что было взято на этом уровне?"
                     >
                 </div>

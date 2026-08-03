@@ -34,6 +34,9 @@ export class Character {
     @Column({type: 'integer', default: 0})
     weight: number
 
+    @Column({type: 'integer', default: 0})
+    size: number
+
     // Характеристики:
     
     // Ловкость

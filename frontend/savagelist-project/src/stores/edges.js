@@ -36,12 +36,18 @@ const useEdgesStore = defineStore('edges', {
     async createEdge(data, token) {
       console.log(`Привет из хранилища`)
 
-      const { effects, ...edgeData } = data;
+      const { edgeEffects, ...edgeData } = data;
 
       const response = await edgesApi.createEdge(edgeData, token)
+      console.log(response)
 
-      if (effects.length) {
-        await this.giveEffects(token, response.data.id, effects)
+      if (edgeEffects.length) {
+        const newEffectIds = edgeEffects
+          .filter(link => link.id == null)
+          .map(link => link.effectId);
+        if (newEffectIds.length) {
+          await this.giveEffects(token, response.data.id, newEffectIds);
+        }
       }
 
       console.log(response.data)
@@ -88,7 +94,7 @@ const useEdgesStore = defineStore('edges', {
       if (index !== -1) {
         this.edges[index] = response.data;
         console.log('Навык успешно обновлен в сторе:', this.edges[index]);
-        return response.data
+        return this.edges[index]
       } else {
         console.error('Навык для обновления не найден в локальном списке');
       }

@@ -43,6 +43,7 @@ export class GraphService
         stats.set("attribute.armor", character.armor);
         stats.set("attribute.hp", character.hp);
         stats.set("attribute.maxFatigue", character.maxFatigue);
+        stats.set("attribute.size", character.size);
 
         character.skills.forEach((skill) => {
             stats.set(`skill.${skill.skill.name}.value`, skill.level);
